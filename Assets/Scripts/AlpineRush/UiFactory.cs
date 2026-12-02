@@ -79,22 +79,38 @@ namespace AlpineRush
             return rect;
         }
 
-        public static Button CreateButton(Transform parent, string label, Vector2 size, UnityEngine.Events.UnityAction onClick)
+        public static Button CreateButton(Transform parent, string label, Vector2 size, UnityEngine.Events.UnityAction onClick, bool primary = false)
         {
             var go = new GameObject(label);
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<Image>();
-            image.color = new Color(0.1f, 0.14f, 0.18f, 1f);
+            Color face = primary ? Accent : new Color(0.14f, 0.18f, 0.24f, 1f);
+            Color ink = primary ? new Color(0.12f, 0.08f, 0.02f, 1f) : Color.white;
+            image.color = face;
             var button = go.AddComponent<Button>();
             var colors = button.colors;
-            colors.normalColor = new Color(0.1f, 0.14f, 0.18f, 1f);
-            colors.highlightedColor = new Color(0.12f, 0.55f, 0.72f, 1f);
+            colors.normalColor = face;
+            colors.highlightedColor = primary ? new Color(1f, 0.88f, 0.4f, 1f) : new Color(0.2f, 0.62f, 0.78f, 1f);
             colors.pressedColor = new Color(0.95f, 0.48f, 0.08f, 1f);
-            colors.selectedColor = new Color(0.95f, 0.62f, 0.12f, 1f);
+            colors.selectedColor = primary ? new Color(1f, 0.84f, 0.28f, 1f) : new Color(0.95f, 0.62f, 0.12f, 1f);
             colors.disabledColor = new Color(0.2f, 0.2f, 0.22f, 0.5f);
             colors.fadeDuration = 0.08f;
             button.colors = colors;
             button.targetGraphic = image;
+            if (!primary)
+            {
+                var stripe = new GameObject("Accent");
+                stripe.transform.SetParent(go.transform, false);
+                var stripeImage = stripe.AddComponent<Image>();
+                stripeImage.color = Accent;
+                stripeImage.raycastTarget = false;
+                var stripeRect = stripe.GetComponent<RectTransform>();
+                stripeRect.anchorMin = new Vector2(0f, 0f);
+                stripeRect.anchorMax = new Vector2(0f, 1f);
+                stripeRect.pivot = new Vector2(0f, 0.5f);
+                stripeRect.sizeDelta = new Vector2(8f, 0f);
+                stripeRect.anchoredPosition = Vector2.zero;
+            }
             var nav = button.navigation;
             nav.mode = Navigation.Mode.Automatic;
             button.navigation = nav;
@@ -102,7 +118,7 @@ namespace AlpineRush
             go.AddComponent<ButtonFeedback>();
             var rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = size;
-            var text = CreateText(go.transform, label, 32, TextAnchor.MiddleCenter, Color.white);
+            var text = CreateText(go.transform, label, 32, TextAnchor.MiddleCenter, ink);
             var textRect = text.rectTransform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;

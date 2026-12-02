@@ -31,10 +31,12 @@ namespace AlpineRush
 
             builder.Lay();
             builder.BuildCollision();
-            builder.PlaceFloor();
             var lights = builder.PlaceStartLights();
 
             var track = TrackData.Seal(builder.Samples, HalfWidth);
+            StadiumSurface.Build(track, root.transform);
+            StadiumSurface.LayGround(track, root.transform);
+            HideKitRoads(root.transform);
             PlaceCheckpointGates(root.transform, models, track);
             Physics.SyncTransforms();
 
@@ -52,6 +54,24 @@ namespace AlpineRush
             if (obj == null) return;
             if (Application.isPlaying) Object.Destroy(obj);
             else Object.DestroyImmediate(obj);
+        }
+
+        static void HideKitRoads(Transform root)
+        {
+            var renderers = root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Transform cursor = renderers[i].transform;
+                while (cursor != null && cursor != root)
+                {
+                    if (cursor.name.StartsWith("road"))
+                    {
+                        renderers[i].enabled = false;
+                        break;
+                    }
+                    cursor = cursor.parent;
+                }
+            }
         }
 
         static Dictionary<string, GameObject> LoadModels()
@@ -315,8 +335,6 @@ namespace AlpineRush
             {
                 var board = Spawn("billboardLow", false, position, Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, Vector3.one * (WorldScale * 0.65f), new Vector3(-5f, 0f, 0f));
                 if (board == null) return;
-                foreach (var renderer in board.GetComponentsInChildren<Renderer>())
-                    renderer.sharedMaterial = StyleKit.Lit(new Color(0.05f, 0.07f, 0.1f), 0.3f, 0.05f);
                 var canvasGo = new GameObject("Ad");
                 var canvas = canvasGo.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.WorldSpace;
@@ -352,17 +370,6 @@ namespace AlpineRush
                 PropLibrary.UpgradeMaterials(go, false);
                 foreach (var collider in go.GetComponentsInChildren<Collider>(true)) Gone(collider);
                 return go;
-            }
-
-            public void PlaceFloor()
-            {
-                var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                Gone(floor.GetComponent<Collider>());
-                floor.name = "StadiumFloor";
-                floor.transform.SetParent(root, false);
-                floor.transform.position = new Vector3(0f, -24f, 0f);
-                floor.transform.localScale = new Vector3(120f, 1f, 120f);
-                floor.GetComponent<Renderer>().sharedMaterial = StyleKit.Lit(new Color(0.62f, 0.7f, 0.76f), 0.15f, 0f);
             }
 
             public StartLights PlaceStartLights()

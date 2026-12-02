@@ -176,7 +176,6 @@ namespace AlpineRush
                         continue;
                     }
 
-                    var mat = new Material(shader);
                     Color color = Color.white;
                     Texture tex = null;
                     if (src != null)
@@ -187,6 +186,18 @@ namespace AlpineRush
                         if (tex == null && src.HasProperty("_BaseMap")) tex = src.GetTexture("_BaseMap");
                     }
                     if (tex == null && vehicle) tex = Palette();
+                    Shader chosen = shader;
+                    if (tex == null)
+                    {
+                        var vertex = Shader.Find("AlpineRush/VertexColorLit");
+                        if (vertex != null) chosen = vertex;
+                    }
+                    var mat = new Material(chosen);
+                    if (chosen.name.Contains("VertexColor"))
+                    {
+                        float spread = Mathf.Max(color.r, color.g, color.b) - Mathf.Min(color.r, color.g, color.b);
+                        color = spread < 0.08f ? Color.white : color;
+                    }
                     if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
                     mat.color = color;
                     if (tex != null)

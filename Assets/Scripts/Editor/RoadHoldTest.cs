@@ -1,5 +1,5 @@
-using System.IO;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace AlpineRush.Editor
@@ -14,13 +14,10 @@ namespace AlpineRush.Editor
                 Time.fixedDeltaTime = 0.02f;
                 Time.maximumDeltaTime = 0.033f;
                 Physics.queriesHitBackfaces = true;
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 TrackWorld world = TrackBuilder.Build();
                 Physics.SyncTransforms();
                 TrackData track = world.Track;
-                string docs = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "Docs"));
-                Directory.CreateDirectory(docs);
-                CaptureTrack(track, world.SpawnDistance, docs);
-                CaptureUi(world, docs);
 
                 int checks = 0;
                 int misses = 0;
@@ -119,6 +116,7 @@ namespace AlpineRush.Editor
                 code = 1;
             }
 
+            EditorPrefs.DeleteKey("AlpineRush.CaptureShots");
             EditorApplication.Exit(code);
         }
 
@@ -162,119 +160,5 @@ namespace AlpineRush.Editor
             if (crossed) racer.PassCheckpoint(next);
         }
 
-        static void CaptureTrack(TrackData track, float spawn, string docs)
-        {
-            Bounds bounds = new Bounds(track.Samples[0].Position, Vector3.zero);
-            for (int i = 0; i < track.Samples.Length; i++) bounds.Encapsulate(track.Samples[i].Position);
-            var top = new GameObject("TopCam").AddComponent<Camera>();
-            top.orthographic = true;
-            top.orthographicSize = Mathf.Max(bounds.extents.x, bounds.extents.z) * 1.08f;
-            top.transform.position = new Vector3(bounds.center.x, bounds.max.y + 80f, bounds.center.z);
-            top.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            top.clearFlags = CameraClearFlags.SolidColor;
-            top.backgroundColor = new Color(0.45f, 0.62f, 0.82f);
-            top.nearClipPlane = 0.3f;
-            top.farClipPlane = 800f;
-            Shot(top, Path.Combine(docs, "track-top.png"), 1600, 1600);
-
-            var sample = track.SampleAtDistance(spawn + 40f);
-            var chase = new GameObject("ChaseCam").AddComponent<Camera>();
-            chase.fieldOfView = 55f;
-            Vector3 camPos = sample.Position - sample.Tangent * 12f + Vector3.up * 3.2f;
-            chase.transform.position = camPos;
-            chase.transform.LookAt(sample.Position + sample.Tangent * 40f + Vector3.up * 0.8f);
-            chase.clearFlags = CameraClearFlags.SolidColor;
-            chase.backgroundColor = new Color(0.55f, 0.72f, 0.9f);
-            chase.nearClipPlane = 0.2f;
-            chase.farClipPlane = 800f;
-            Shot(chase, Path.Combine(docs, "track-chase.png"), 1600, 900);
-            Object.DestroyImmediate(top.gameObject);
-            Object.DestroyImmediate(chase.gameObject);
-        }
-
-        static void CaptureUi(TrackWorld world, string docs)
-        {
-            var host = new GameObject("MenuPreview");
-            var menu = host.AddComponent<MenuBootstrap>();
-            menu.BuildUi();
-            var menuCanvas = FindCanvas("MenuCanvas");
-            ShotCanvas(menuCanvas, Path.Combine(docs, "menu.png"));
-            Object.DestroyImmediate(host);
-            if (menuCanvas != null) Object.DestroyImmediate(menuCanvas.gameObject);
-
-            var raceGo = new GameObject("HudPreview");
-            var race = raceGo.AddComponent<RaceManager>();
-            var playerGo = new GameObject("PreviewPlayer");
-            var player = playerGo.AddComponent<Racer>();
-            player.RacerName = "You";
-            player.IsPlayer = true;
-            player.BestLap = 72.4f;
-            player.FinishTime = 118.2f;
-            race.BeginImmediate(world.Track, player);
-            player.CompletedLaps = 3;
-            player.Finished = true;
-            race.SortStandings();
-            var hud = raceGo.AddComponent<RaceHud>();
-            hud.Build(race);
-            hud.Tick();
-            if (hud.MinimapImage != null) hud.MinimapImage.color = new Color(0.08f, 0.1f, 0.14f, 1f);
-            var hudCanvas = FindCanvas("RaceCanvas");
-            ShotCanvas(hudCanvas, Path.Combine(docs, "hud.png"));
-            hud.SetPaused(true);
-            ShotCanvas(hudCanvas, Path.Combine(docs, "pause.png"));
-            hud.SetPaused(false);
-            hud.ShowResults();
-            ShotCanvas(hudCanvas, Path.Combine(docs, "results.png"));
-            Object.DestroyImmediate(raceGo);
-            Object.DestroyImmediate(playerGo);
-        }
-
-        static Canvas FindCanvas(string name)
-        {
-            var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-            for (int i = 0; i < canvases.Length; i++)
-                if (canvases[i] != null && canvases[i].name == name) return canvases[i];
-            return null;
-        }
-
-        static void ShotCanvas(Canvas canvas, string path)
-        {
-            if (canvas == null) return;
-            var camGo = new GameObject("UiShotCam");
-            var cam = camGo.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.orthographicSize = 5.4f;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.02f, 0.04f, 0.07f);
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 40f;
-            cam.transform.position = new Vector3(0f, 0f, -12f);
-            cam.transform.rotation = Quaternion.identity;
-            var rect = canvas.GetComponent<RectTransform>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            rect.sizeDelta = new Vector2(1920f, 1080f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            canvas.transform.position = new Vector3(0f, 0f, 0f);
-            canvas.transform.rotation = Quaternion.identity;
-            canvas.transform.localScale = Vector3.one * 0.01f;
-            Shot(cam, path, 1920, 1080);
-            Object.DestroyImmediate(camGo);
-        }
-
-        static void Shot(Camera cam, string path, int width, int height)
-        {
-            var rt = new RenderTexture(width, height, 24);
-            cam.targetTexture = rt;
-            cam.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            tex.Apply();
-            File.WriteAllBytes(path, tex.EncodeToPNG());
-            cam.targetTexture = null;
-            RenderTexture.active = null;
-            Object.DestroyImmediate(rt);
-            Object.DestroyImmediate(tex);
-        }
     }
 }

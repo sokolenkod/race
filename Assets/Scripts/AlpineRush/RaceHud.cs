@@ -160,7 +160,7 @@ namespace AlpineRush
             resultsBody.rectTransform.offsetMin = new Vector2(40f, 130f);
             resultsBody.rectTransform.offsetMax = new Vector2(-40f, -130f);
 
-            var restart = UiFactory.CreateButton(card, "Restart", new Vector2(280f, 64f), GameFlow.RestartRace);
+            var restart = UiFactory.CreateButton(card, "Restart", new Vector2(280f, 64f), GameFlow.RestartRace, true);
             restart.GetComponent<RectTransform>().anchorMin = new Vector2(0.5f, 0f);
             restart.GetComponent<RectTransform>().anchorMax = new Vector2(0.5f, 0f);
             restart.GetComponent<RectTransform>().pivot = new Vector2(1f, 0f);
