@@ -39,7 +39,9 @@ namespace AlpineRush
             yield return null;
 
             TrackWorld world = TrackBuilder.Build();
+            Physics.SyncTransforms();
             yield return null;
+            Physics.SyncTransforms();
 
             StyleKit.ApplyAtmosphere(true);
             var racers = SpawnField(world.Track);
@@ -70,7 +72,6 @@ namespace AlpineRush
             {
                 float distance = 16f + i * 9f;
                 float side = entries[i].Line;
-                var sample = track.SampleAtDistance(distance);
                 var go = new GameObject(entries[i].Name);
                 var racer = go.AddComponent<Racer>();
                 var vehicle = go.AddComponent<ArcadeVehicle>();
@@ -101,8 +102,8 @@ namespace AlpineRush
                     ai.LineOffset = entries[i].Line * 0.35f;
                 }
 
-                float yaw = Mathf.Atan2(sample.Tangent.x, sample.Tangent.z) * Mathf.Rad2Deg;
-                vehicle.Place(sample.Position + sample.Right * side + sample.Normal * 0.2f, yaw, 0f);
+                TrackSupport.PoseOnRoad(track, distance, side, out Vector3 seated, out Quaternion rotation);
+                vehicle.Place(seated, rotation, 0f);
                 racers.Add(racer);
             }
 

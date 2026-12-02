@@ -33,6 +33,7 @@ namespace AlpineRush
             BuildCheckpoints(root.transform, track);
             BuildNitroPads(root.transform, track);
             BuildChevrons(root.transform, track);
+            Physics.SyncTransforms();
             return world;
         }
 
@@ -94,10 +95,49 @@ namespace AlpineRush
                 StyleKit.Lit(Color.white, 0.08f, 0f, dirt)
             };
             var collider = go.AddComponent<MeshCollider>();
+            collider.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation
+                | MeshColliderCookingOptions.EnableMeshCleaning
+                | MeshColliderCookingOptions.WeldColocatedVertices
+                | MeshColliderCookingOptions.UseFastMidphase;
             collider.sharedMesh = mesh;
-            collider.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.EnableMeshCleaning | MeshColliderCookingOptions.WeldColocatedVertices;
 
             BuildSkirts(parent, track);
+            BuildRoadSolids(parent, track);
+        }
+
+        // Segment boxes are queryable the same frame they are created. The visual
+        // MeshCollider cooks asynchronously and was still missing when cars spawned,
+        // so the ground probe fell through the ribbon and never reacquired it.
+        static void BuildRoadSolids(Transform parent, TrackData track)
+        {
+            var root = new GameObject("RoadSolids");
+            root.layer = AlpineLayers.Road;
+            root.transform.SetParent(parent, false);
+            int n = track.Samples.Length;
+            float width = (track.HalfWidth + track.Shoulder) * 2f + 0.8f;
+            const float thickness = 2.4f;
+            for (int i = 0; i < n; i++)
+            {
+                var a = track.Samples[i];
+                var b = track.Samples[(i + 1) % n];
+                Vector3 span = b.Position - a.Position;
+                float len = span.magnitude;
+                if (len < 0.05f) continue;
+                Vector3 tangent = span / len;
+                Vector3 normal = a.Normal.sqrMagnitude > 0.25f ? a.Normal.normalized : Vector3.up;
+                Vector3 right = Vector3.Cross(normal, tangent);
+                if (right.sqrMagnitude < 0.0001f) right = Vector3.Cross(Vector3.up, tangent);
+                right.Normalize();
+                tangent = Vector3.Cross(right, normal).normalized;
+                var go = new GameObject("Seg");
+                go.layer = AlpineLayers.Road;
+                go.transform.SetParent(root.transform, false);
+                go.transform.SetPositionAndRotation(
+                    (a.Position + b.Position) * 0.5f - normal * (thickness * 0.5f),
+                    Quaternion.LookRotation(tangent, normal));
+                var box = go.AddComponent<BoxCollider>();
+                box.size = new Vector3(width, thickness, len + 1.25f);
+            }
         }
 
         static void BuildSkirts(Transform parent, TrackData track)
@@ -311,7 +351,8 @@ namespace AlpineRush
                     float h;
                     if (dist < half + 1.1f)
                     {
-                        h = roadY - 0.9f;
+                        // Just under the road boxes so a missed mesh still lands on terrain.
+                        h = roadY - 0.35f;
                     }
                     else if (dist < half + 18f)
                     {
@@ -389,6 +430,14 @@ namespace AlpineRush
             terrainGo.transform.SetParent(parent, false);
             terrainGo.transform.position = new Vector3(minX, 0f, minZ);
             var terrain = terrainGo.GetComponent<Terrain>();
+            var terrainCol = terrainGo.GetComponent<TerrainCollider>();
+            if (terrainCol != null)
+            {
+                // SyncHeightmap does not always refresh a collider created in the same call.
+                terrainCol.terrainData = null;
+                terrainCol.terrainData = data;
+            }
+            terrain.Flush();
             terrain.heightmapPixelError = 7f;
             terrain.basemapDistance = 2500f;
             terrain.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;

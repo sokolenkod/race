@@ -49,6 +49,17 @@ namespace AlpineRush
             Time.timeScale = 1f;
         }
 
+        public void BeginImmediate(TrackData track, Racer player)
+        {
+            Instance = this;
+            Track = track;
+            Player = player;
+            Racers.Clear();
+            if (player != null) Racers.Add(player);
+            Phase = RacePhase.Racing;
+            RaceTime = 0f;
+        }
+
         public void Begin(IList<Racer> racers, TrackData track, StartLights lights, RaceHud raceHud)
         {
             Track = track;
