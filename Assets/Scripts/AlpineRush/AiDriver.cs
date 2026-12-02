@@ -23,6 +23,13 @@ namespace AlpineRush
 
         void FixedUpdate()
         {
+            Tick(Time.fixedDeltaTime);
+        }
+
+        public void Tick(float dt)
+        {
+            if (vehicle == null) vehicle = GetComponent<ArcadeVehicle>();
+            if (racer == null) racer = GetComponent<Racer>();
             var race = RaceManager.Instance;
             if (vehicle == null || racer == null || race == null || race.Track == null) return;
             if (race.Phase != RacePhase.Racing || racer.Finished)
@@ -53,7 +60,7 @@ namespace AlpineRush
             float curvature = Mathf.Abs(further.Curvature);
             bool straight = curvature < 0.012f && Mathf.Abs(latError) < 2.5f;
             float radius = curvature > 0.0008f ? 1f / curvature : 180f;
-            float comfort = Mathf.Lerp(11f, 17f, Aggression);
+            float comfort = Mathf.Lerp(30f, 48f, Aggression);
             float cornerSpeed = Mathf.Sqrt(Mathf.Max(radius, 8f) * comfort);
             float targetSpeed = Mathf.Min(vehicle.MaxSpeed * SpeedScale, cornerSpeed);
             float slope = track.SampleAtDistance(distance + 18f).Position.y - here.Position.y;

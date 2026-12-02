@@ -28,11 +28,12 @@ namespace AlpineRush
             var vehicle = other.GetComponentInParent<ArcadeVehicle>();
             if (vehicle == null) return;
             vehicle.RefillNitro();
-            readyAt = Time.time + 12f;
+            vehicle.ApplyBoost(78f);
+            readyAt = Time.time + 1.4f;
             var renderer = GetComponentInChildren<Renderer>();
             if (renderer != null) renderer.enabled = false;
             CancelInvoke(nameof(Relight));
-            Invoke(nameof(Relight), 12f);
+            Invoke(nameof(Relight), 1.4f);
         }
 
         void Relight()

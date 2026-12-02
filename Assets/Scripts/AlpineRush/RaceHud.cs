@@ -16,6 +16,7 @@ namespace AlpineRush
         Text speedUnit;
         Text standingsText;
         Text bannerText;
+        Text splitText;
         Text wrongWayText;
         Text hintText;
         RectTransform nitroFill;
@@ -30,7 +31,7 @@ namespace AlpineRush
             UiFactory.EnsureEventSystem();
             var canvas = UiFactory.CreateOverlay("RaceCanvas", 20);
             loadingRoot = UiFactory.Panel(canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-360f, -70f), new Vector2(360f, 70f), new Color(0.04f, 0.06f, 0.09f, 0.82f)).gameObject;
-            var text = UiFactory.CreateText(loadingRoot.transform, "Building the mountain pass...", 36, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.7f));
+            var text = UiFactory.CreateText(loadingRoot.transform, "BUILDING STADIUM", 36, TextAnchor.MiddleCenter, new Color(0.85f, 0.95f, 1f));
             UiFactory.Stretch(text.rectTransform);
         }
 
@@ -46,7 +47,7 @@ namespace AlpineRush
             }
 
             var posPanel = UiFactory.Panel(canvas.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -210f), new Vector2(360f, -24f), new Color(0.04f, 0.06f, 0.09f, 0.62f));
-            positionText = UiFactory.CreateText(posPanel, "1st", 72, TextAnchor.UpperLeft, new Color(1f, 0.84f, 0.3f));
+            positionText = UiFactory.CreateText(posPanel, "1st", 72, TextAnchor.UpperLeft, new Color(0.4f, 0.95f, 1f));
             positionText.rectTransform.anchorMin = new Vector2(0f, 0.4f);
             positionText.rectTransform.anchorMax = Vector2.one;
             positionText.rectTransform.offsetMin = new Vector2(18f, 0f);
@@ -69,6 +70,13 @@ namespace AlpineRush
             bestText.rectTransform.pivot = new Vector2(0.5f, 1f);
             bestText.rectTransform.sizeDelta = new Vector2(360f, 32f);
             bestText.rectTransform.anchoredPosition = new Vector2(0f, -72f);
+            splitText = UiFactory.CreateText(canvas.transform, "", 32, TextAnchor.UpperCenter, new Color(0.45f, 1f, 0.55f));
+            splitText.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            splitText.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            splitText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            splitText.rectTransform.sizeDelta = new Vector2(360f, 40f);
+            splitText.rectTransform.anchoredPosition = new Vector2(0f, -104f);
+            splitText.gameObject.SetActive(false);
 
             var standPanel = UiFactory.Panel(canvas.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-390f, -230f), new Vector2(-24f, -24f), new Color(0.04f, 0.06f, 0.09f, 0.55f));
             standingsText = UiFactory.CreateText(standPanel, "", 24, TextAnchor.UpperLeft, Color.white);
@@ -98,7 +106,7 @@ namespace AlpineRush
             var fill = UiFactory.Panel(nitroBg, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-3f, -3f), new Color(0.25f, 0.8f, 1f, 1f));
             nitroFill = fill;
 
-            hintText = UiFactory.CreateText(canvas.transform, "WASD / arrows drive    Space drift    Shift nitro    R respawn    Esc pause", 20, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.8f));
+            hintText = UiFactory.CreateText(canvas.transform, "WASD drive    Space drift    Shift boost    R / Backspace respawn    Delete restart", 20, TextAnchor.LowerCenter, new Color(0.85f, 0.95f, 1f, 0.85f));
             hintText.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             hintText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             hintText.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -140,7 +148,7 @@ namespace AlpineRush
             title.rectTransform.pivot = new Vector2(0.5f, 1f);
             title.rectTransform.sizeDelta = new Vector2(0f, 70f);
             title.rectTransform.anchoredPosition = new Vector2(0f, -18f);
-            var sub = UiFactory.CreateText(card, "GAME OVER", 24, TextAnchor.UpperCenter, new Color(0.8f, 0.8f, 0.8f));
+            var sub = UiFactory.CreateText(card, "FINAL CLASSIFICATION", 22, TextAnchor.UpperCenter, new Color(0.65f, 0.78f, 0.88f));
             sub.rectTransform.anchorMin = new Vector2(0f, 1f);
             sub.rectTransform.anchorMax = new Vector2(1f, 1f);
             sub.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -152,7 +160,7 @@ namespace AlpineRush
             resultsBody.rectTransform.offsetMin = new Vector2(40f, 130f);
             resultsBody.rectTransform.offsetMax = new Vector2(-40f, -130f);
 
-            var restart = UiFactory.CreateButton(card, "Restart", new Vector2(280f, 64f), GameFlow.RestartRace);
+            var restart = UiFactory.CreateButton(card, "Restart", new Vector2(280f, 64f), GameFlow.RestartRace, true);
             restart.GetComponent<RectTransform>().anchorMin = new Vector2(0.5f, 0f);
             restart.GetComponent<RectTransform>().anchorMax = new Vector2(0.5f, 0f);
             restart.GetComponent<RectTransform>().pivot = new Vector2(1f, 0f);
@@ -202,7 +210,9 @@ namespace AlpineRush
             var player = race.Player;
             string body = Ordinal(place) + " PLACE\n\n";
             body += "Time   " + FormatTime(player.FinishTime) + "\n";
-            if (player.BestLap > 0f) body += "Best lap   " + FormatTime(player.BestLap) + "\n";
+            float bestLap = player.BestLap;
+            if (Records.BestLap > 0f && (bestLap <= 0f || Records.BestLap < bestLap)) bestLap = Records.BestLap;
+            if (bestLap > 0f) body += "Best lap   " + FormatTime(bestLap) + "\n";
             body += "\n";
             for (int i = 0; i < race.Standings.Count; i++)
             {
@@ -225,8 +235,23 @@ namespace AlpineRush
             positionText.color = place == 1 ? new Color(1f, 0.84f, 0.3f) : Color.white;
             int shownLap = Mathf.Clamp(player.CompletedLaps + 1, 1, race.TotalLaps);
             lapText.text = "LAP " + shownLap + "/" + race.TotalLaps;
-            timerText.text = FormatTime(race.Phase == RacePhase.Racing || race.Phase == RacePhase.Finished ? race.RaceTime : 0f);
-            bestText.text = player.BestLap > 0f ? "BEST " + FormatTime(player.BestLap) : "COL DE LA SERRA";
+            float lapTime = 0f;
+            if (race.Phase == RacePhase.Racing || race.Phase == RacePhase.Finished)
+                lapTime = player.Finished ? player.LastLap : Mathf.Max(0f, race.RaceTime - player.LapStartTime);
+            timerText.text = FormatTime(lapTime);
+            float shownBest = Records.BestLap > 0f ? Records.BestLap : player.BestLap;
+            bestText.text = (shownBest > 0f ? "BEST " + FormatTime(shownBest) : "BEST --:--.--")
+                + "   RACE " + FormatTime(race.Phase == RacePhase.Racing || race.Phase == RacePhase.Finished ? race.RaceTime : 0f);
+            if (splitText != null)
+            {
+                bool showSplit = Time.time < race.SplitUntil && !string.IsNullOrEmpty(race.SplitLabel);
+                splitText.gameObject.SetActive(showSplit);
+                if (showSplit)
+                {
+                    splitText.text = race.SplitLabel;
+                    splitText.color = race.SplitFaster ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.42f, 0.32f);
+                }
+            }
             var vehicle = player.Vehicle;
             int kmh = vehicle != null ? Mathf.RoundToInt(vehicle.SpeedKmh) : 0;
             speedText.text = kmh.ToString();
@@ -247,7 +272,14 @@ namespace AlpineRush
 
             bool showBanner = !string.IsNullOrEmpty(race.Banner) && Time.time < race.BannerUntil;
             bannerText.gameObject.SetActive(showBanner);
-            if (showBanner) bannerText.text = race.Banner;
+            if (showBanner)
+            {
+                bannerText.text = race.Banner;
+                float life = Mathf.Clamp01(race.BannerUntil - Time.time);
+                float punch = 1f + 0.45f * life * life;
+                bannerText.rectTransform.localScale = Vector3.one * punch;
+            }
+            else bannerText.rectTransform.localScale = Vector3.one;
             wrongWayText.gameObject.SetActive(race.WrongWay && race.Phase == RacePhase.Racing && Mathf.FloorToInt(Time.time * 4f) % 2 == 0);
 
             var lines = "";

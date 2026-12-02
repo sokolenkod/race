@@ -49,17 +49,25 @@ namespace AlpineRush
 
             if (race.Track != null)
                 TrackDistance = race.Track.CheckpointDistances[index];
+            float now = race.RaceTime;
+            float split = now - LapStartTime;
             CheckpointIndex = index;
             NextCheckpoint = (index + 1) % RaceManager.CheckpointCount;
             if (index == 0)
             {
-                float now = race.RaceTime;
-                float lap = now - LapStartTime;
+                float lap = split;
                 LastLap = lap;
                 if (CompletedLaps == 0 || lap < BestLap || BestLap <= 0f) BestLap = lap;
+                float previousBest = Records.BestLap;
+                bool hadBestLap = previousBest > 0.05f;
+                Records.NoteLap(lap);
                 LapStartTime = now;
                 CompletedLaps++;
-                if (IsPlayer) Sfx.Play(race.LapChime, 0.55f);
+                if (IsPlayer)
+                {
+                    Sfx.Play(race.LapChime, 0.55f);
+                    race.AnnounceSplit(lap, hadBestLap ? lap - previousBest : 0f, hadBestLap);
+                }
                 if (CompletedLaps >= race.TotalLaps)
                 {
                     Finished = true;
@@ -69,8 +77,60 @@ namespace AlpineRush
             }
             else if (IsPlayer)
             {
+                bool hadBest = Records.NoteSplit(index, split, out float delta);
+                race.AnnounceSplit(split, hadBest ? delta : 0f, hadBest);
                 Sfx.Play(race.CheckpointBlip, 0.28f);
             }
+        }
+    }
+
+    public static class Records
+    {
+        public static float BestLap;
+        static readonly float[] bestSplits = new float[RaceManager.CheckpointCount];
+        static bool loaded;
+
+        public static void Load()
+        {
+            if (loaded) return;
+            loaded = true;
+            BestLap = PlayerPrefs.GetFloat("AlpineRush.BestLap", 0f);
+            for (int i = 0; i < bestSplits.Length; i++)
+                bestSplits[i] = PlayerPrefs.GetFloat("AlpineRush.Split" + i, 0f);
+        }
+
+        static void Save()
+        {
+            PlayerPrefs.SetFloat("AlpineRush.BestLap", BestLap);
+            for (int i = 0; i < bestSplits.Length; i++)
+                PlayerPrefs.SetFloat("AlpineRush.Split" + i, bestSplits[i]);
+            PlayerPrefs.Save();
+        }
+
+        public static void NoteLap(float lap)
+        {
+            if (lap <= 0.2f) return;
+            Load();
+            if (BestLap <= 0f || lap < BestLap)
+            {
+                BestLap = lap;
+                Save();
+            }
+        }
+
+        public static bool NoteSplit(int index, float time, out float delta)
+        {
+            delta = 0f;
+            if (index < 0 || index >= bestSplits.Length || time <= 0f) return false;
+            float best = bestSplits[index];
+            bool has = best > 0.05f;
+            delta = has ? time - best : 0f;
+            if (!has || time < best)
+            {
+                bestSplits[index] = time;
+                Save();
+            }
+            return has;
         }
     }
 }

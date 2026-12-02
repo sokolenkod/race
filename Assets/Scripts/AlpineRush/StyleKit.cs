@@ -83,18 +83,70 @@ namespace AlpineRush
             return tex;
         }
 
+        static Texture2D asphaltTex;
+        static Texture2D kerbTex;
+        static Texture2D grassTex;
+        static Texture2D concreteTex;
+
+        public static Texture2D AsphaltTex()
+        {
+            if (asphaltTex != null) return asphaltTex;
+            asphaltTex = Noise(256, new Color(0.16f, 0.16f, 0.17f), new Color(0.28f, 0.28f, 0.3f), 0.045f, 11, true);
+            return asphaltTex;
+        }
+
+        public static Texture2D GrassTex()
+        {
+            if (grassTex != null) return grassTex;
+            grassTex = Noise(256, new Color(0.28f, 0.42f, 0.18f), new Color(0.48f, 0.66f, 0.28f), 0.03f, 19);
+            return grassTex;
+        }
+
+        public static Texture2D ConcreteTex()
+        {
+            if (concreteTex != null) return concreteTex;
+            concreteTex = Noise(128, new Color(0.55f, 0.56f, 0.57f), new Color(0.7f, 0.71f, 0.7f), 0.05f, 23);
+            return concreteTex;
+        }
+
+        public static Texture2D KerbTex()
+        {
+            if (kerbTex != null) return kerbTex;
+            kerbTex = new Texture2D(64, 8, TextureFormat.RGBA32, false);
+            var red = new Color(0.82f, 0.08f, 0.08f);
+            var white = new Color(0.95f, 0.95f, 0.95f);
+            for (int y = 0; y < 8; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                    kerbTex.SetPixel(x, y, (x / 8) % 2 == 0 ? red : white);
+            }
+            kerbTex.wrapMode = TextureWrapMode.Repeat;
+            kerbTex.filterMode = FilterMode.Point;
+            kerbTex.Apply();
+            return kerbTex;
+        }
+
         public static void ApplyAtmosphere(bool race)
         {
-            var sky = Shader.Find("Skybox/Procedural");
+            Vector3 sunEuler = new Vector3(46f, -36f, 0f);
+            var sky = Shader.Find("AlpineRush/StadiumSky");
+            if (sky == null) sky = Shader.Find("Skybox/Procedural");
             if (sky != null)
             {
                 var mat = new Material(sky);
-                mat.SetFloat("_SunSize", 0.035f);
-                mat.SetFloat("_SunSizeConvergence", 5f);
-                mat.SetFloat("_AtmosphereThickness", race ? 1.05f : 1.15f);
-                mat.SetColor("_SkyTint", new Color(0.45f, 0.58f, 0.78f));
-                mat.SetColor("_GroundColor", new Color(0.32f, 0.30f, 0.28f));
-                mat.SetFloat("_Exposure", 1.15f);
+                if (mat.HasProperty("_SunSize"))
+                {
+                    mat.SetFloat("_SunSize", 0.04f);
+                    mat.SetFloat("_AtmosphereThickness", race ? 1.05f : 1.2f);
+                    mat.SetColor("_SkyTint", new Color(0.45f, 0.62f, 0.86f));
+                    mat.SetColor("_GroundColor", new Color(0.36f, 0.42f, 0.34f));
+                    mat.SetFloat("_Exposure", 1.15f);
+                }
+                if (mat.HasProperty("_SunDir"))
+                {
+                    Vector3 dir = -(Quaternion.Euler(sunEuler) * Vector3.forward);
+                    mat.SetVector("_SunDir", new Vector4(dir.x, dir.y, dir.z, 0f));
+                }
                 RenderSettings.skybox = mat;
             }
 
@@ -102,27 +154,36 @@ namespace AlpineRush
             RenderSettings.ambientIntensity = 1.05f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.62f, 0.70f, 0.78f);
-            RenderSettings.fogStartDistance = race ? 70f : 28f;
-            RenderSettings.fogEndDistance = race ? 520f : 180f;
+            RenderSettings.fogColor = new Color(0.72f, 0.82f, 0.92f);
+            RenderSettings.fogStartDistance = race ? 280f : 28f;
+            RenderSettings.fogEndDistance = race ? 1400f : 180f;
             RenderSettings.reflectionIntensity = 0.6f;
 
-            QualitySettings.shadowDistance = race ? 240f : 80f;
+            QualitySettings.shadowDistance = race ? 700f : 90f;
             QualitySettings.shadows = UnityEngine.ShadowQuality.All;
             QualitySettings.shadowCascades = 2;
 
             var sunGo = new GameObject("Sun");
             var light = sunGo.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.color = new Color(1f, 0.93f, 0.82f);
-            light.intensity = 1.25f;
+            light.color = new Color(1f, 0.94f, 0.84f);
+            light.intensity = race ? 1.65f : 1.35f;
             light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.82f;
-            light.shadowBias = 0.04f;
-            light.shadowNormalBias = 0.35f;
-            sunGo.transform.rotation = Quaternion.Euler(42f, -38f, 0f);
+            light.shadowStrength = 0.78f;
+            light.shadowBias = 0.05f;
+            light.shadowNormalBias = 0.4f;
+            sunGo.transform.rotation = Quaternion.Euler(46f, -36f, 0f);
             RenderSettings.sun = light;
             sunGo.AddComponent<UniversalAdditionalLightData>();
+
+            var fillGo = new GameObject("Fill");
+            var fill = fillGo.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.color = new Color(0.65f, 0.75f, 0.95f);
+            fill.intensity = 0.38f;
+            fill.shadows = LightShadows.None;
+            fillGo.transform.rotation = Quaternion.Euler(28f, 140f, 0f);
+            fillGo.AddComponent<UniversalAdditionalLightData>();
 
             var volumeGo = new GameObject("PostProcessing");
             var volume = volumeGo.AddComponent<Volume>();
@@ -131,14 +192,14 @@ namespace AlpineRush
             var profile = volume.profile;
 
             var bloom = profile.Add<Bloom>();
-            bloom.threshold.Override(0.95f);
-            bloom.intensity.Override(race ? 0.4f : 0.55f);
-            bloom.scatter.Override(0.62f);
+            bloom.threshold.Override(race ? 0.72f : 0.9f);
+            bloom.intensity.Override(race ? 1.15f : 0.55f);
+            bloom.scatter.Override(0.72f);
 
             var color = profile.Add<ColorAdjustments>();
-            color.postExposure.Override(0.18f);
-            color.contrast.Override(16f);
-            color.saturation.Override(14f);
+            color.postExposure.Override(race ? 0.28f : 0.18f);
+            color.contrast.Override(race ? 22f : 16f);
+            color.saturation.Override(race ? 18f : 14f);
             color.colorFilter.Override(new Color(1f, 0.97f, 0.92f));
 
             var vignette = profile.Add<Vignette>();

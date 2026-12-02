@@ -33,12 +33,16 @@ namespace AlpineRush
         public readonly List<Racer> Standings = new List<Racer>();
         public AudioClip LapChime;
         public AudioClip CheckpointBlip;
+        public string SplitLabel = "";
+        public float SplitUntil;
+        public bool SplitFaster;
 
         RaceHud hud;
 
         void Awake()
         {
             Instance = this;
+            Records.Load();
             LapChime = Sfx.Tone(660f, 0.22f, 0.45f);
             CheckpointBlip = Sfx.Tone(880f, 0.07f, 0.35f);
         }
@@ -47,6 +51,17 @@ namespace AlpineRush
         {
             if (Instance == this) Instance = null;
             Time.timeScale = 1f;
+        }
+
+        public void BeginImmediate(TrackData track, Racer player)
+        {
+            Instance = this;
+            Track = track;
+            Player = player;
+            Racers.Clear();
+            if (player != null) Racers.Add(player);
+            Phase = RacePhase.Racing;
+            RaceTime = 0f;
         }
 
         public void Begin(IList<Racer> racers, TrackData track, StartLights lights, RaceHud raceHud)
@@ -92,6 +107,8 @@ namespace AlpineRush
             DrivingInput.Poll();
             if (DrivingInput.PausePressed && Phase != RacePhase.Finished)
                 SetPaused(!Paused);
+            if (DrivingInput.RestartPressed && !Paused)
+                GameFlow.RestartRace();
             if (DrivingInput.RespawnPressed && Phase == RacePhase.Racing && !Paused
                 && Player != null && Player.Vehicle != null && !Player.Finished)
                 Player.Vehicle.Respawn();
@@ -109,7 +126,7 @@ namespace AlpineRush
             {
                 var racer = Racers[i];
                 if (racer == null) continue;
-                float projected = Track.Project(racer.transform.position, racer.TrackDistance);
+                float projected = Track.StableProject(racer.transform.position, racer.TrackDistance);
                 var sample = Track.SampleAtDistance(projected);
                 if ((sample.Position - racer.transform.position).sqrMagnitude < 25f * 25f)
                     racer.TrackDistance = projected;
@@ -126,7 +143,7 @@ namespace AlpineRush
             WrongWay = speed < -2.5f || (speed > 4f && along < -0.25f);
         }
 
-        void SortStandings()
+        public void SortStandings()
         {
             Standings.Clear();
             Standings.AddRange(Racers);
@@ -138,6 +155,23 @@ namespace AlpineRush
             for (int i = 0; i < Standings.Count; i++)
                 if (Standings[i] == racer) return i + 1;
             return Standings.Count;
+        }
+
+        public void AnnounceSplit(float time, float delta, bool hasReference)
+        {
+            if (hasReference)
+                SplitLabel = FormatDelta(delta);
+            else
+                SplitLabel = RaceHud.FormatTime(time);
+            SplitFaster = !hasReference || delta <= 0.005f;
+            SplitUntil = Time.time + 2.4f;
+        }
+
+        public static string FormatDelta(float delta)
+        {
+            if (delta > 0.004f) return "+" + delta.ToString("0.00");
+            if (delta < -0.004f) return delta.ToString("0.00");
+            return "0.00";
         }
 
         public void NotifyFinished(Racer racer)
