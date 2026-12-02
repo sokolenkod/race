@@ -11,14 +11,15 @@ namespace AlpineRush
         public Vector3 Normal;
         public float Distance;
         public float Curvature;
+        public float Launch;
     }
 
     public sealed class TrackData
     {
         public TrackSample[] Samples;
         public float Length;
-        public float HalfWidth = 6.05f;
-        public float Shoulder = 1.9f;
+        public float HalfWidth = 8.2f;
+        public float Shoulder = 1.65f;
         public float[] CheckpointDistances;
         public const int CheckpointCount = 12;
 
@@ -124,7 +125,7 @@ namespace AlpineRush
                     Vector3.Dot(flatA, flatB));
                 float ds = (flatA.magnitude + flatB.magnitude) * 0.5f;
                 float curvature = ds > 0.001f ? ang / ds : 0f;
-                float bank = Mathf.Clamp(-curvature * 55f, -9f, 9f);
+                float bank = Mathf.Clamp(-curvature * 2600f, -34f, 34f);
 
                 Quaternion frame = Quaternion.LookRotation(tangent, Vector3.up);
                 frame = Quaternion.AngleAxis(bank, tangent) * frame;
@@ -133,6 +134,8 @@ namespace AlpineRush
                 Samples[i].Normal = frame * Vector3.up;
                 Samples[i].Curvature = curvature;
             }
+
+            ApplyStadiumSections();
 
             CheckpointDistances = new float[CheckpointCount];
             for (int i = 0; i < CheckpointCount; i++)
@@ -176,7 +179,113 @@ namespace AlpineRush
             a.Normal = Vector3.Slerp(a.Normal, b.Normal, u).normalized;
             a.Distance = distance;
             a.Curvature = Mathf.Lerp(a.Curvature, b.Curvature, u);
+            a.Launch = Mathf.Max(a.Launch, b.Launch);
             return a;
+        }
+
+        void ApplyStadiumSections()
+        {
+            int n = Samples.Length;
+            if (n < 8 || Length < 200f) return;
+            float jumpA = Length * 0.42f;
+            float jumpB = Length * 0.78f;
+            ApplyJump(jumpA, 42f, 6.6f);
+            ApplyJump(jumpB, 48f, 8.4f);
+            int wall = BestWindow(460f, 90f, true, jumpA, jumpB);
+            if (wall >= 0) ExtraBank(Samples[wall].Distance, 90f, 42f);
+            float avoidWall = wall >= 0 ? Samples[wall].Distance : -1f;
+            int roll = BestWindow(460f, 130f, false, jumpA, jumpB, avoidWall);
+            if (roll >= 0) ApplyRoll(Samples[roll].Distance, 130f, 11f);
+        }
+
+        int BestWindow(float minDistance, float span, bool wantCurve, float avoidA, float avoidB, float avoidC = -1f)
+        {
+            int best = -1;
+            float bestScore = wantCurve ? -1f : float.MaxValue;
+            for (int i = 0; i < Samples.Length; i++)
+            {
+                float d = Samples[i].Distance;
+                if (d < minDistance || d + span > Length - 50f) continue;
+                if (Blocks(d, avoidA, 100f) || Blocks(d, avoidB, 100f) || Blocks(d, avoidC, 150f)) continue;
+                float score = 0f;
+                int count = 0;
+                for (int j = 0; j < Samples.Length; j++)
+                {
+                    float dj = Mathf.Repeat(Samples[j].Distance - d, Length);
+                    if (dj > span) continue;
+                    score += Mathf.Abs(Samples[j].Curvature);
+                    count++;
+                }
+                if (count == 0) continue;
+                score /= count;
+                if (wantCurve ? score > bestScore : score < bestScore)
+                {
+                    bestScore = score;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        bool Blocks(float distance, float avoid, float radius)
+        {
+            if (avoid < 0f || radius <= 0f) return false;
+            float delta = Mathf.Abs(distance - avoid);
+            delta = Mathf.Min(delta, Length - delta);
+            return delta < radius;
+        }
+
+        void ExtraBank(float start, float span, float degrees)
+        {
+            for (int i = 0; i < Samples.Length; i++)
+            {
+                float d = Mathf.Repeat(Samples[i].Distance - start, Length);
+                if (d > span) continue;
+                float u = d / Mathf.Max(1f, span);
+                float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.2f));
+                w *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - u) / 0.2f));
+                float sign = Mathf.Abs(Samples[i].Curvature) > 0.00005f ? -Mathf.Sign(Samples[i].Curvature) : -1f;
+                var s = Samples[i];
+                Vector3 axis = s.Tangent.sqrMagnitude > 0.01f ? s.Tangent.normalized : Vector3.forward;
+                Quaternion q = Quaternion.AngleAxis(sign * degrees * w, axis);
+                s.Normal = (q * s.Normal).normalized;
+                s.Right = (q * s.Right).normalized;
+                Samples[i] = s;
+            }
+        }
+
+        void ApplyRoll(float start, float span, float radius)
+        {
+            for (int i = 0; i < Samples.Length; i++)
+            {
+                float d = Mathf.Repeat(Samples[i].Distance - start, Length);
+                if (d > span) continue;
+                float u = Mathf.Clamp01(d / Mathf.Max(1f, span));
+                float eased = u * u * (3f - 2f * u);
+                float theta = eased * Mathf.PI * 2f;
+                var s = Samples[i];
+                Vector3 axis = s.Tangent.sqrMagnitude > 0.01f ? s.Tangent.normalized : Vector3.forward;
+                Quaternion roll = Quaternion.AngleAxis(theta * Mathf.Rad2Deg, axis);
+                s.Position += Vector3.up * (radius * (1f - Mathf.Cos(theta)));
+                s.Normal = (roll * s.Normal).normalized;
+                s.Right = (roll * s.Right).normalized;
+                Samples[i] = s;
+            }
+        }
+
+        void ApplyJump(float start, float span, float height)
+        {
+            for (int i = 0; i < Samples.Length; i++)
+            {
+                float d = Mathf.Repeat(Samples[i].Distance - start, Length);
+                if (d > span) continue;
+                float u = Mathf.Clamp01(d / Mathf.Max(1f, span));
+                var s = Samples[i];
+                Vector3 normal = s.Normal.sqrMagnitude > 0.25f ? s.Normal.normalized : Vector3.up;
+                s.Position += normal * (height * Mathf.Sin(u * Mathf.PI));
+                if (u > 0.46f && u < 0.66f) s.Launch = 1f;
+                Samples[i] = s;
+            }
         }
 
         public float Project(Vector3 world, float hint)

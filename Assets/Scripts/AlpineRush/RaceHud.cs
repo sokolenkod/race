@@ -16,6 +16,7 @@ namespace AlpineRush
         Text speedUnit;
         Text standingsText;
         Text bannerText;
+        Text splitText;
         Text wrongWayText;
         Text hintText;
         RectTransform nitroFill;
@@ -69,6 +70,13 @@ namespace AlpineRush
             bestText.rectTransform.pivot = new Vector2(0.5f, 1f);
             bestText.rectTransform.sizeDelta = new Vector2(360f, 32f);
             bestText.rectTransform.anchoredPosition = new Vector2(0f, -72f);
+            splitText = UiFactory.CreateText(canvas.transform, "", 32, TextAnchor.UpperCenter, new Color(0.45f, 1f, 0.55f));
+            splitText.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            splitText.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            splitText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            splitText.rectTransform.sizeDelta = new Vector2(360f, 40f);
+            splitText.rectTransform.anchoredPosition = new Vector2(0f, -104f);
+            splitText.gameObject.SetActive(false);
 
             var standPanel = UiFactory.Panel(canvas.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-390f, -230f), new Vector2(-24f, -24f), new Color(0.04f, 0.06f, 0.09f, 0.55f));
             standingsText = UiFactory.CreateText(standPanel, "", 24, TextAnchor.UpperLeft, Color.white);
@@ -98,7 +106,7 @@ namespace AlpineRush
             var fill = UiFactory.Panel(nitroBg, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-3f, -3f), new Color(0.25f, 0.8f, 1f, 1f));
             nitroFill = fill;
 
-            hintText = UiFactory.CreateText(canvas.transform, "WASD / arrows drive    Space drift    Shift nitro    R respawn    Esc pause", 20, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.8f));
+            hintText = UiFactory.CreateText(canvas.transform, "WASD drive    Space drift    Shift nitro    R respawn    orange arrows boost", 20, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.8f));
             hintText.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             hintText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             hintText.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -202,7 +210,9 @@ namespace AlpineRush
             var player = race.Player;
             string body = Ordinal(place) + " PLACE\n\n";
             body += "Time   " + FormatTime(player.FinishTime) + "\n";
-            if (player.BestLap > 0f) body += "Best lap   " + FormatTime(player.BestLap) + "\n";
+            float bestLap = player.BestLap;
+            if (Records.BestLap > 0f && (bestLap <= 0f || Records.BestLap < bestLap)) bestLap = Records.BestLap;
+            if (bestLap > 0f) body += "Best lap   " + FormatTime(bestLap) + "\n";
             body += "\n";
             for (int i = 0; i < race.Standings.Count; i++)
             {
@@ -225,8 +235,23 @@ namespace AlpineRush
             positionText.color = place == 1 ? new Color(1f, 0.84f, 0.3f) : Color.white;
             int shownLap = Mathf.Clamp(player.CompletedLaps + 1, 1, race.TotalLaps);
             lapText.text = "LAP " + shownLap + "/" + race.TotalLaps;
-            timerText.text = FormatTime(race.Phase == RacePhase.Racing || race.Phase == RacePhase.Finished ? race.RaceTime : 0f);
-            bestText.text = player.BestLap > 0f ? "BEST " + FormatTime(player.BestLap) : "COL DE LA SERRA";
+            float lapTime = 0f;
+            if (race.Phase == RacePhase.Racing || race.Phase == RacePhase.Finished)
+                lapTime = player.Finished ? player.LastLap : Mathf.Max(0f, race.RaceTime - player.LapStartTime);
+            timerText.text = FormatTime(lapTime);
+            float shownBest = Records.BestLap > 0f ? Records.BestLap : player.BestLap;
+            bestText.text = (shownBest > 0f ? "BEST " + FormatTime(shownBest) : "BEST --:--.--")
+                + "   RACE " + FormatTime(race.Phase == RacePhase.Racing || race.Phase == RacePhase.Finished ? race.RaceTime : 0f);
+            if (splitText != null)
+            {
+                bool showSplit = Time.time < race.SplitUntil && !string.IsNullOrEmpty(race.SplitLabel);
+                splitText.gameObject.SetActive(showSplit);
+                if (showSplit)
+                {
+                    splitText.text = race.SplitLabel;
+                    splitText.color = race.SplitFaster ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.42f, 0.32f);
+                }
+            }
             var vehicle = player.Vehicle;
             int kmh = vehicle != null ? Mathf.RoundToInt(vehicle.SpeedKmh) : 0;
             speedText.text = kmh.ToString();

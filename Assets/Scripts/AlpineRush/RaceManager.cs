@@ -33,6 +33,9 @@ namespace AlpineRush
         public readonly List<Racer> Standings = new List<Racer>();
         public AudioClip LapChime;
         public AudioClip CheckpointBlip;
+        public string SplitLabel = "";
+        public float SplitUntil;
+        public bool SplitFaster;
 
         RaceHud hud;
 
@@ -149,6 +152,23 @@ namespace AlpineRush
             for (int i = 0; i < Standings.Count; i++)
                 if (Standings[i] == racer) return i + 1;
             return Standings.Count;
+        }
+
+        public void AnnounceSplit(float time, float delta, bool hasReference)
+        {
+            if (hasReference)
+                SplitLabel = FormatDelta(delta);
+            else
+                SplitLabel = RaceHud.FormatTime(time);
+            SplitFaster = !hasReference || delta <= 0.005f;
+            SplitUntil = Time.time + 2.4f;
+        }
+
+        public static string FormatDelta(float delta)
+        {
+            if (delta > 0.004f) return "+" + delta.ToString("0.00");
+            if (delta < -0.004f) return delta.ToString("0.00");
+            return "0.00";
         }
 
         public void NotifyFinished(Racer racer)

@@ -102,9 +102,9 @@ namespace AlpineRush
             RenderSettings.ambientIntensity = 1.05f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.62f, 0.70f, 0.78f);
-            RenderSettings.fogStartDistance = race ? 70f : 28f;
-            RenderSettings.fogEndDistance = race ? 520f : 180f;
+            RenderSettings.fogColor = new Color(0.72f, 0.82f, 0.92f);
+            RenderSettings.fogStartDistance = race ? 160f : 28f;
+            RenderSettings.fogEndDistance = race ? 780f : 180f;
             RenderSettings.reflectionIntensity = 0.6f;
 
             QualitySettings.shadowDistance = race ? 240f : 80f;
@@ -115,7 +115,7 @@ namespace AlpineRush
             var light = sunGo.AddComponent<Light>();
             light.type = LightType.Directional;
             light.color = new Color(1f, 0.93f, 0.82f);
-            light.intensity = 1.25f;
+            light.intensity = race ? 1.55f : 1.25f;
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.82f;
             light.shadowBias = 0.04f;
@@ -131,14 +131,14 @@ namespace AlpineRush
             var profile = volume.profile;
 
             var bloom = profile.Add<Bloom>();
-            bloom.threshold.Override(0.95f);
-            bloom.intensity.Override(race ? 0.4f : 0.55f);
-            bloom.scatter.Override(0.62f);
+            bloom.threshold.Override(race ? 0.72f : 0.9f);
+            bloom.intensity.Override(race ? 1.15f : 0.55f);
+            bloom.scatter.Override(0.72f);
 
             var color = profile.Add<ColorAdjustments>();
-            color.postExposure.Override(0.18f);
-            color.contrast.Override(16f);
-            color.saturation.Override(14f);
+            color.postExposure.Override(race ? 0.28f : 0.18f);
+            color.contrast.Override(race ? 22f : 16f);
+            color.saturation.Override(race ? 18f : 14f);
             color.colorFilter.Override(new Color(1f, 0.97f, 0.92f));
 
             var vignette = profile.Add<Vignette>();

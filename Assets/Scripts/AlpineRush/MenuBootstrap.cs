@@ -81,7 +81,7 @@ namespace AlpineRush
             title.rectTransform.pivot = new Vector2(0f, 1f);
             title.rectTransform.anchoredPosition = new Vector2(36f, -36f);
             title.rectTransform.sizeDelta = new Vector2(-60f, 80f);
-            var sub = UiFactory.CreateText(card, "Mountain Grand Prix", 26, TextAnchor.UpperLeft, new Color(0.85f, 0.9f, 0.95f));
+            var sub = UiFactory.CreateText(card, "Stadium in the peaks", 26, TextAnchor.UpperLeft, new Color(0.85f, 0.9f, 0.95f));
             sub.rectTransform.anchorMin = new Vector2(0f, 1f);
             sub.rectTransform.anchorMax = new Vector2(1f, 1f);
             sub.rectTransform.pivot = new Vector2(0f, 1f);
@@ -103,7 +103,7 @@ namespace AlpineRush
             quitRect.anchoredPosition = new Vector2(40f, -300f);
 
             var help = UiFactory.CreateText(card,
-                "Keyboard: WASD or arrows to drive\nSpace drift    Left Shift nitro\nR respawn    Esc pause\n\nGamepad: sticks and triggers\nA / LB drift    RB nitro\n\n3 laps  ·  3 AI rivals  ·  Col de la Serra",
+                "Keyboard: WASD or arrows to drive\nSpace drift    Left Shift nitro\nR respawn to the last checkpoint    Esc pause\n\nOrange arrows are boost pads\n\n3 laps  ·  3 AI rivals  ·  best lap is saved",
                 22, TextAnchor.UpperLeft, new Color(0.9f, 0.92f, 0.94f));
             help.rectTransform.anchorMin = new Vector2(0f, 0f);
             help.rectTransform.anchorMax = new Vector2(1f, 1f);

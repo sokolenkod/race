@@ -47,6 +47,8 @@ namespace AlpineRush.Editor
                 vehicle.IsPlayer = true;
                 vehicle.Scripted = true;
                 vehicle.ScriptedThrottle = 1f;
+                vehicle.MaxSpeed = 36f;
+                vehicle.Acceleration = 16f;
                 vehicle.EnsureReady();
                 race.BeginImmediate(track, racer);
 

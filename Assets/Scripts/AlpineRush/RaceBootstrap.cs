@@ -61,10 +61,10 @@ namespace AlpineRush
         {
             var entries = new[]
             {
-                new Entry { Name = "You", Model = "race", Color = new Color(1f, 0.82f, 0.2f), Player = true, Speed = 1f, Line = -1.6f },
-                new Entry { Name = "Novak", Model = "sedan-sports", Color = new Color(0.2f, 0.85f, 1f), Speed = 0.98f, Aggression = 0.62f, Skill = 0.84f, Line = 1.3f },
-                new Entry { Name = "Horak", Model = "hatchback-sports", Color = new Color(1f, 0.45f, 0.15f), Speed = 0.94f, Aggression = 0.34f, Skill = 0.9f, Line = -0.4f },
-                new Entry { Name = "Berg", Model = "suv", Color = new Color(0.85f, 0.3f, 0.95f), Speed = 1.02f, Aggression = 0.88f, Skill = 0.58f, Line = 2.1f }
+                new Entry { Name = "You", Model = "race", Color = new Color(1f, 0.82f, 0.2f), Player = true, Speed = 1f, Line = -2.4f },
+                new Entry { Name = "Novak", Model = "sedan-sports", Color = new Color(0.2f, 0.85f, 1f), Speed = 0.98f, Aggression = 0.62f, Skill = 0.84f, Line = 2.2f },
+                new Entry { Name = "Horak", Model = "hatchback-sports", Color = new Color(1f, 0.45f, 0.15f), Speed = 0.94f, Aggression = 0.34f, Skill = 0.9f, Line = -0.5f },
+                new Entry { Name = "Berg", Model = "suv", Color = new Color(0.85f, 0.3f, 0.95f), Speed = 1.02f, Aggression = 0.88f, Skill = 0.58f, Line = 3.4f }
             };
 
             var racers = new List<Racer>();
@@ -82,8 +82,9 @@ namespace AlpineRush
                 racer.TrackDistance = distance;
                 racer.NextCheckpoint = 1;
                 vehicle.IsPlayer = entries[i].Player;
-                vehicle.MaxSpeed = 36f;
-                vehicle.NitroSpeed = entries[i].Player ? 48f : 40f;
+                vehicle.MaxSpeed = entries[i].Player ? 66f : 60f;
+                vehicle.NitroSpeed = entries[i].Player ? 84f : 74f;
+                vehicle.Acceleration = entries[i].Player ? 32f : 26f;
 
                 var model = PropLibrary.SpawnCarVisual(entries[i].Model, 4.35f);
                 model.name = "Model";

@@ -41,6 +41,8 @@ Only these FBX files were kept from the pack so the repository stays small. Mate
   - `skid.ogg` — drift / off-road skid (Landeplage, CC0)
   - `impact.ogg` — wall and rock impact
 
+The stadium look (wide asphalt, red and white kerbs, painted lines, glowing checkpoint arches, boost arrows, jumps and the corkscrew) is drawn with procedural meshes in `TrackBuilder`. No extra downloaded models were added for that pass.
+
 ## Original content (not third-party)
 
 The mountain road, terrain, guardrails, gantry, HUD, music bed and fallback meshes are generated in code (`Assets/Scripts/AlpineRush/`). The music is a short original synth loop (Dm–Bb–F–C), not a downloaded track.

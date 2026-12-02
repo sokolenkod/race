@@ -18,13 +18,14 @@ namespace AlpineRush
             var world = new TrackWorld { Track = track };
             var root = new GameObject("MountainPass");
 
-            var asphalt = StyleKit.Noise(128, new Color(0.10f, 0.10f, 0.11f), new Color(0.22f, 0.22f, 0.23f), 0.08f, 3, true);
+            var asphalt = StyleKit.Noise(128, new Color(0.14f, 0.15f, 0.16f), new Color(0.22f, 0.23f, 0.25f), 0.035f, 3, true);
             var dirtTex = StyleKit.Noise(64, new Color(0.38f, 0.28f, 0.16f), new Color(0.52f, 0.40f, 0.24f), 0.12f, 9);
             var grass = StyleKit.Noise(64, new Color(0.22f, 0.38f, 0.16f), new Color(0.40f, 0.55f, 0.22f), 0.1f, 4);
             var rock = StyleKit.Noise(64, new Color(0.38f, 0.36f, 0.34f), new Color(0.58f, 0.55f, 0.52f), 0.14f, 5);
             var snow = StyleKit.Noise(64, new Color(0.82f, 0.86f, 0.9f), new Color(0.95f, 0.97f, 1f), 0.08f, 6);
 
             BuildRoad(root.transform, track, asphalt, dirtTex);
+            BuildKerbs(root.transform, track);
             BuildLines(root.transform, track);
             BuildGuardrails(root.transform, track);
             BuildTerrain(root.transform, track, grass, dirtTex, rock, snow);
@@ -91,8 +92,8 @@ namespace AlpineRush
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = new[]
             {
-                StyleKit.Lit(Color.white, 0.16f, 0f, asphalt),
-                StyleKit.Lit(Color.white, 0.08f, 0f, dirt)
+                StyleKit.Lit(Color.white, 0.46f, 0.02f, asphalt),
+                StyleKit.Lit(new Color(0.18f, 0.19f, 0.2f), 0.3f, 0f, asphalt)
             };
             var collider = go.AddComponent<MeshCollider>();
             collider.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation
@@ -188,18 +189,54 @@ namespace AlpineRush
             var yellow = new List<Vector3>();
             var yellowTris = new List<int>();
             int n = track.Samples.Length;
-            float half = track.HalfWidth - 0.35f;
+            float half = track.HalfWidth - 0.42f;
             for (int i = 0; i < n; i++)
             {
                 var a = track.Samples[i];
                 var b = track.Samples[(i + 1) % n];
-                AddRibbon(white, whiteTris, a, b, -half, 0.16f);
-                AddRibbon(white, whiteTris, a, b, half, 0.16f);
-                if (Mathf.Repeat(a.Distance, 8f) < 3.4f)
-                    AddRibbon(yellow, yellowTris, a, b, 0f, 0.18f);
+                AddRibbon(white, whiteTris, a, b, -half, 0.2f);
+                AddRibbon(white, whiteTris, a, b, half, 0.2f);
+                if (Mathf.Repeat(a.Distance, 10f) < 4.2f)
+                    AddRibbon(yellow, yellowTris, a, b, 0f, 0.16f);
             }
-            MakeLine(parent, white, whiteTris, "EdgeLines", new Color(0.92f, 0.92f, 0.9f));
-            MakeLine(parent, yellow, yellowTris, "CenterLine", new Color(0.95f, 0.78f, 0.15f));
+            MakeLine(parent, white, whiteTris, "EdgeLines", new Color(0.96f, 0.96f, 0.94f));
+            MakeLine(parent, yellow, yellowTris, "CenterLine", new Color(0.96f, 0.96f, 0.94f));
+        }
+
+        static void BuildKerbs(Transform parent, TrackData track)
+        {
+            var redV = new List<Vector3>();
+            var redT = new List<int>();
+            var whiteV = new List<Vector3>();
+            var whiteT = new List<int>();
+            int n = track.Samples.Length;
+            float inner = track.HalfWidth - 0.05f;
+            float outer = track.HalfWidth + track.Shoulder;
+            for (int i = 0; i < n; i++)
+            {
+                var a = track.Samples[i];
+                var b = track.Samples[(i + 1) % n];
+                bool red = (i / 2) % 2 == 0;
+                var verts = red ? redV : whiteV;
+                var tris = red ? redT : whiteT;
+                AddKerb(verts, tris, a, b, -outer, -inner);
+                AddKerb(verts, tris, a, b, inner, outer);
+            }
+            MakeLine(parent, redV, redT, "KerbRed", new Color(0.92f, 0.08f, 0.07f));
+            MakeLine(parent, whiteV, whiteT, "KerbWhite", new Color(0.95f, 0.95f, 0.93f));
+        }
+
+        static void AddKerb(List<Vector3> verts, List<int> tris, TrackSample a, TrackSample b, float lat0, float lat1)
+        {
+            int o = verts.Count;
+            Vector3 liftA = a.Normal * 0.05f;
+            Vector3 liftB = b.Normal * 0.05f;
+            verts.Add(a.Position + a.Right * lat0 + liftA);
+            verts.Add(a.Position + a.Right * lat1 + liftA);
+            verts.Add(b.Position + b.Right * lat1 + liftB);
+            verts.Add(b.Position + b.Right * lat0 + liftB);
+            tris.Add(o); tris.Add(o + 1); tris.Add(o + 2);
+            tris.Add(o); tris.Add(o + 2); tris.Add(o + 3);
         }
 
         static void AddRibbon(List<Vector3> verts, List<int> tris, TrackSample a, TrackSample b, float lateral, float width)
@@ -230,7 +267,7 @@ namespace AlpineRush
             var tris = new List<int>();
             var holder = new GameObject("Guardrails");
             holder.transform.SetParent(parent, false);
-            var metal = StyleKit.Lit(new Color(0.62f, 0.64f, 0.66f), 0.55f, 0.65f);
+            var metal = StyleKit.Lit(new Color(0.92f, 0.93f, 0.94f), 0.35f, 0.08f);
             var red = StyleKit.Emissive(new Color(0.8f, 0.05f, 0.04f), 1.5f);
             int n = track.Samples.Length;
             float side = track.HalfWidth + track.Shoulder + 0.15f;
@@ -661,66 +698,75 @@ namespace AlpineRush
 
         static void BuildCheckpoints(Transform parent, TrackData track)
         {
-            var orange = StyleKit.Emissive(new Color(1f, 0.45f, 0.05f), 0.8f);
+            var glow = StyleKit.Emissive(new Color(0.25f, 0.95f, 1f), 3.2f);
+            var beam = StyleKit.Emissive(new Color(1f, 0.42f, 0.08f), 2.4f);
             for (int i = 0; i < track.CheckpointDistances.Length; i++)
             {
                 var s = track.SampleAtDistance(track.CheckpointDistances[i]);
                 var go = new GameObject("Checkpoint_" + i);
                 go.transform.SetParent(parent, false);
-                go.transform.SetPositionAndRotation(s.Position + s.Normal * 1.5f, Quaternion.LookRotation(s.Tangent, s.Normal));
+                Quaternion rot = Quaternion.LookRotation(s.Tangent, s.Normal);
+                go.transform.SetPositionAndRotation(s.Position + s.Normal * 2.6f, rot);
                 var box = go.AddComponent<BoxCollider>();
                 box.isTrigger = true;
-                box.size = new Vector3(track.HalfWidth * 2f + 8f, 5f, 8f);
+                box.size = new Vector3(track.HalfWidth * 2f + 6f, 8f, 6f);
                 var cp = go.AddComponent<Checkpoint>();
                 cp.Index = i;
 
-                PlaceCone(parent, s.Position + s.Right * (track.HalfWidth + 0.7f), s, orange);
-                PlaceCone(parent, s.Position - s.Right * (track.HalfWidth + 0.7f), s, orange);
+                float span = track.HalfWidth + 0.3f;
+                ArchBeam(go.transform, new Vector3(-span, 0f, 0f), new Vector3(0.45f, 5.4f, 0.45f), glow);
+                ArchBeam(go.transform, new Vector3(span, 0f, 0f), new Vector3(0.45f, 5.4f, 0.45f), glow);
+                ArchBeam(go.transform, new Vector3(0f, 2.7f, 0f), new Vector3(span * 2f + 0.8f, 0.38f, 0.5f), beam);
+                ArchBeam(go.transform, new Vector3(-span * 0.45f, 1.7f, 0f), new Vector3(span * 0.7f, 0.16f, 0.16f), glow);
+                ArchBeam(go.transform, new Vector3(span * 0.45f, 1.7f, 0f), new Vector3(span * 0.7f, 0.16f, 0.16f), glow);
             }
         }
 
-        static void PlaceCone(Transform parent, Vector3 position, TrackSample s, Material mat)
+        static void ArchBeam(Transform parent, Vector3 localPos, Vector3 scale, Material mat)
         {
-            GameObject go = PropLibrary.Cone != null ? Object.Instantiate(PropLibrary.Cone) : new GameObject("Cone");
-            if (PropLibrary.Cone == null)
-            {
-                go.AddComponent<MeshFilter>().sharedMesh = PropLibrary.FallbackCone;
-                go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-                go.transform.localScale = new Vector3(0.45f, 1.15f, 0.45f);
-            }
-            else PropLibrary.UpgradeMaterials(go, false);
-
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
-            go.transform.rotation = Quaternion.identity;
-            go.transform.position = Vector3.zero;
-            var bounds = MeshUtil.WorldBounds(go);
-            go.transform.localScale *= 1.15f / Mathf.Max(0.05f, bounds.size.y);
-            bounds = MeshUtil.WorldBounds(go);
-            Vector3 seat = position + s.Normal * 0.02f;
-            go.transform.position = new Vector3(seat.x - bounds.center.x, seat.y - bounds.min.y, seat.z - bounds.center.z);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         static void BuildNitroPads(Transform parent, TrackData track)
         {
-            float[] spots = { track.Length * 0.28f, track.Length * 0.63f };
-            var mat = StyleKit.Emissive(new Color(0.2f, 0.75f, 1f), 2.2f);
+            float[] spots = { track.Length * 0.18f, track.Length * 0.36f, track.Length * 0.58f, track.Length * 0.86f };
+            var mat = StyleKit.Emissive(new Color(1f, 0.55f, 0.05f), 3.4f);
+            var plate = StyleKit.Emissive(new Color(0.15f, 0.85f, 1f), 2.2f);
             for (int i = 0; i < spots.Length; i++)
             {
                 var s = track.SampleAtDistance(spots[i]);
-                var go = new GameObject("NitroPad");
+                var go = new GameObject("BoostPad");
                 go.transform.SetParent(parent, false);
-                go.transform.position = s.Position + s.Normal * 0.4f;
+                go.transform.position = s.Position + s.Normal * 0.55f;
                 go.transform.rotation = Quaternion.LookRotation(s.Tangent, s.Normal);
                 var trigger = go.AddComponent<BoxCollider>();
                 trigger.isTrigger = true;
-                trigger.size = new Vector3(3.2f, 1.2f, 6f);
+                trigger.size = new Vector3(track.HalfWidth * 1.4f, 2.4f, 14f);
                 go.AddComponent<NitroPad>();
+
                 var pad = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Object.Destroy(pad.GetComponent<Collider>());
                 pad.transform.SetParent(go.transform, false);
-                pad.transform.localPosition = new Vector3(0f, -0.25f, 0f);
-                pad.transform.localScale = new Vector3(2.4f, 0.08f, 5f);
-                pad.GetComponent<Renderer>().sharedMaterial = mat;
+                pad.transform.localPosition = new Vector3(0f, -0.42f, 0f);
+                pad.transform.localScale = new Vector3(track.HalfWidth * 1.15f, 0.06f, 12f);
+                pad.GetComponent<Renderer>().sharedMaterial = plate;
+
+                for (int a = 0; a < 4; a++)
+                {
+                    var arrow = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.Destroy(arrow.GetComponent<Collider>());
+                    arrow.transform.SetParent(go.transform, false);
+                    arrow.transform.localPosition = new Vector3(0f, -0.32f, -4.2f + a * 2.8f);
+                    arrow.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                    arrow.transform.localScale = new Vector3(1.5f, 1.5f, 0.22f);
+                    arrow.GetComponent<Renderer>().sharedMaterial = mat;
+                }
             }
         }
 
