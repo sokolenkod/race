@@ -143,7 +143,7 @@ namespace AlpineRush
             WrongWay = speed < -2.5f || (speed > 4f && along < -0.25f);
         }
 
-        void SortStandings()
+        public void SortStandings()
         {
             Standings.Clear();
             Standings.AddRange(Racers);

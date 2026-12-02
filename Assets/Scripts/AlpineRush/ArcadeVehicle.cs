@@ -30,6 +30,8 @@ namespace AlpineRush
         // Editor hold-test drives the car without keyboard input.
         public bool Scripted;
         public float ScriptedThrottle = 1f;
+        public float ScriptedSteer;
+        public bool ScriptedNitro;
         public int RecoveryCount { get; private set; }
         public string LastRecovery = "";
         public float RailDistance;
@@ -58,8 +60,13 @@ namespace AlpineRush
         {
             if (body == null) body = GetComponent<Rigidbody>();
             if (body == null) body = gameObject.AddComponent<Rigidbody>();
-            body.isKinematic = true;
+            body.isKinematic = false;
             body.useGravity = false;
+            body.mass = 900f;
+            body.linearDamping = 0f;
+            body.angularDamping = 8f;
+            body.constraints = RigidbodyConstraints.FreezeRotation;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             if (racer == null) racer = GetComponent<Racer>();
             // Chassis queries must not hit this collider, or the ground probe
@@ -89,7 +96,9 @@ namespace AlpineRush
             progressStillTime = 0f;
             progressMark = -1f;
             respawnLock = 0.6f;
-            CommitPose(position, rotation);
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            CommitPose(position, rotation, 0.02f);
         }
 
         public void RefillNitro()
@@ -122,9 +131,9 @@ namespace AlpineRush
             if (Scripted)
             {
                 Throttle = ScriptedThrottle;
-                Steer = 0f;
+                Steer = ScriptedSteer;
                 Drift = false;
-                Nitro = false;
+                Nitro = ScriptedNitro;
             }
             else if (IsPlayer && racing)
             {
@@ -175,10 +184,19 @@ namespace AlpineRush
             else ForwardSpeed = Mathf.MoveTowards(ForwardSpeed, 0f, 5.5f * dt);
 
             float speed01 = Mathf.Clamp01(Mathf.Abs(ForwardSpeed) / MaxSpeed);
-            float steerRate = Mathf.Lerp(168f, 58f, speed01);
+            float steerRate = Mathf.Lerp(180f, 120f, speed01);
             if (Drift) steerRate *= 1.35f;
             float steerSign = ForwardSpeed < -1f ? -1f : 1f;
             yaw += Steer * steerRate * steerSign * dt;
+            if (grounded && race != null && race.Track != null && racer != null)
+            {
+                var gripSample = race.Track.SampleAtDistance(racer.TrackDistance);
+                float roadYaw = Mathf.Atan2(gripSample.Tangent.x, gripSample.Tangent.z) * Mathf.Rad2Deg;
+                float yawErr = Mathf.DeltaAngle(yaw, roadYaw);
+                float latErr = Vector3.Dot(pos - gripSample.Position, gripSample.Right);
+                yaw += Mathf.Clamp(yawErr, -140f, 140f) * dt;
+                yaw -= Mathf.Clamp(latErr / Mathf.Max(1f, race.Track.HalfWidth), -1f, 1f) * 70f * dt;
+            }
 
             if (grounded && !Drift && Mathf.Abs(Steer) > 0.72f && Mathf.Abs(ForwardSpeed) > 36f)
                 ForwardSpeed = Mathf.MoveTowards(ForwardSpeed, Mathf.Sign(ForwardSpeed) * 36f, 7f * Mathf.Abs(Steer) * dt);
@@ -231,25 +249,8 @@ namespace AlpineRush
             if (race != null && race.Track != null && racer != null)
                 slopeCarry = Vector3.Dot(race.Track.SampleAtDistance(racer.TrackDistance).Tangent, Vector3.up);
             grounded = Probe(pos, out ground);
-            bool magnet = false;
-            if (!grounded && race != null && race.Track != null && racer != null)
-            {
-                var magnetSample = race.Track.SampleAtDistance(racer.TrackDistance);
-                Vector3 magnetNormal = magnetSample.Normal.sqrMagnitude > 0.2f ? magnetSample.Normal.normalized : Vector3.up;
-                Vector3 rel = pos - magnetSample.Position;
-                float side = Mathf.Abs(Vector3.Dot(rel, magnetSample.Right));
-                float ahead = Mathf.Abs(Vector3.Dot(rel, magnetSample.Tangent));
-                float above = Vector3.Dot(rel, magnetNormal);
-                if (side < race.Track.HalfWidth + 2f && ahead < 12f && above < 10f && above > -8f)
-                {
-                    grounded = true;
-                    magnet = true;
-                    ground.point = magnetSample.Position;
-                    ground.normal = magnetNormal;
-                }
-            }
             Grounded = grounded;
-            OnRoad = magnet || (grounded && ground.collider != null && ground.collider.gameObject.layer == AlpineLayers.Road);
+            OnRoad = grounded && ground.collider != null && ground.collider.gameObject.layer == AlpineLayers.Road;
             float launch = 0f;
             if (race != null && race.Track != null && racer != null)
                 launch = race.Track.SampleAtDistance(racer.TrackDistance).Launch;
@@ -266,17 +267,9 @@ namespace AlpineRush
             if (grounded && jumpLock <= 0f)
             {
                 float gap = Vector3.Dot(pos - ground.point, ground.normal);
-                bool road = OnRoad || (ground.collider != null && ground.collider.gameObject.layer == AlpineLayers.Road);
-                float glue = RideHeight + (road ? 8f : 1.15f);
-                float sink = road ? -8f : -0.5f;
-                if (gap < glue && gap > sink)
+                if (gap < RideHeight + 1.6f && gap > -0.25f)
                 {
                     pos += ground.normal * (RideHeight - gap);
-                    if (ground.normal.y < 0.72f)
-                    {
-                        Vector3 off = Vector3.ProjectOnPlane(pos - ground.point, ground.normal);
-                        pos -= off * Mathf.Clamp01(12f * dt);
-                    }
                     airborneTime = 0f;
                     verticalSpeed = 0f;
                     Vector3 fwd = Vector3.ProjectOnPlane(flatForward, ground.normal).normalized;
@@ -302,21 +295,7 @@ namespace AlpineRush
                 pos += Vector3.up * verticalSpeed * dt;
             }
 
-            if (OnRoad && race != null && race.Track != null && racer != null && ForwardSpeed > 0.5f
-                && race.Track.SampleAtDistance(racer.TrackDistance).Normal.y < 0.55f)
-            {
-                float next = racer.TrackDistance + ForwardSpeed * dt;
-                var rail = race.Track.SampleAtDistance(next);
-                Vector3 railNormal = rail.Normal.sqrMagnitude > 0.2f ? rail.Normal.normalized : ground.normal;
-                Vector3 railForward = rail.Tangent.sqrMagnitude > 0.2f ? rail.Tangent.normalized : flatForward;
-                pos = rail.Position + railNormal * RideHeight;
-                yaw = Mathf.Atan2(railForward.x, railForward.z) * Mathf.Rad2Deg;
-                rotation = Quaternion.LookRotation(railForward, railNormal);
-                racer.TrackDistance = next;
-                RailDistance = next;
-            }
-
-            CommitPose(pos, rotation);
+            CommitPose(pos, rotation, dt);
 
             bool canRecover = respawnLock <= 0f && racer != null && race != null && race.Track != null
                 && race.Phase != RacePhase.Finished;
@@ -325,9 +304,7 @@ namespace AlpineRush
                 var sample = race.Track.SampleAtDistance(racer.TrackDistance);
                 Vector3 up = sample.Normal.sqrMagnitude > 0.01f ? sample.Normal : Vector3.up;
                 float above = Vector3.Dot(pos - sample.Position, up);
-                float side = Mathf.Abs(Vector3.Dot(pos - sample.Position, sample.Right));
-                bool offRoad = side > race.Track.HalfWidth + 6f;
-                bool falling = pos.y < -12f || (offRoad && above < -4f) || (!Grounded && airborneTime > 2.4f && offRoad);
+                bool falling = above < -1.1f || pos.y < -6f;
                 bool stuck = racing && Mathf.Abs(Throttle) > 0.5f && Mathf.Abs(ForwardSpeed) < 1.4f;
                 stuckTime = stuck ? stuckTime + dt : 0f;
 
@@ -358,8 +335,13 @@ namespace AlpineRush
             }
         }
 
-        void CommitPose(Vector3 pos, Quaternion rotation)
+        void CommitPose(Vector3 pos, Quaternion rotation, float dt)
         {
+            float step = Mathf.Max(dt, 0.0001f);
+            body.linearVelocity = (pos - body.position) / step;
+            body.angularVelocity = Vector3.zero;
+            body.MovePosition(pos);
+            body.MoveRotation(rotation);
             body.position = pos;
             body.rotation = rotation;
             transform.SetPositionAndRotation(pos, rotation);
@@ -368,6 +350,9 @@ namespace AlpineRush
         bool Probe(Vector3 pos, out RaycastHit hit)
         {
             hit = default;
+            if (Physics.Raycast(pos + Vector3.up * 2.5f, Vector3.down, out hit, 6f, 1 << AlpineLayers.Road, QueryTriggerInteraction.Ignore)
+                && hit.normal.y > 0.35f)
+                return true;
             var track = RaceManager.Instance != null ? RaceManager.Instance.Track : null;
             if (track != null && racer != null)
             {

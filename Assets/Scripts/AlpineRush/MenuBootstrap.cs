@@ -70,45 +70,47 @@ namespace AlpineRush
             cam.fieldOfView = 42f;
         }
 
-        void BuildUi()
+        public void BuildUi()
         {
             UiFactory.EnsureEventSystem();
             var canvas = UiFactory.CreateOverlay("MenuCanvas", 30);
-            var card = UiFactory.Panel(canvas.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(40f, 40f), new Vector2(620f, -40f), new Color(0.04f, 0.06f, 0.09f, 0.78f));
-            var title = UiFactory.CreateText(card, "ALPINE RUSH", 64, TextAnchor.UpperLeft, new Color(1f, 0.86f, 0.35f));
+            var card = UiFactory.Panel(canvas.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(72f, 72f), new Vector2(760f, -72f), UiFactory.PanelColor);
+            var accent = UiFactory.Panel(card, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(8f, 0f), UiFactory.Accent);
+            accent.SetAsFirstSibling();
+            var title = UiFactory.CreateText(card, "ALPINE RUSH", 78, TextAnchor.UpperLeft, UiFactory.Accent);
             title.rectTransform.anchorMin = new Vector2(0f, 1f);
             title.rectTransform.anchorMax = new Vector2(1f, 1f);
             title.rectTransform.pivot = new Vector2(0f, 1f);
-            title.rectTransform.anchoredPosition = new Vector2(36f, -36f);
-            title.rectTransform.sizeDelta = new Vector2(-60f, 80f);
-            var sub = UiFactory.CreateText(card, "STADIUM", 26, TextAnchor.UpperLeft, new Color(0.35f, 0.9f, 1f));
+            title.rectTransform.anchoredPosition = new Vector2(48f, -48f);
+            title.rectTransform.sizeDelta = new Vector2(-80f, 92f);
+            var sub = UiFactory.CreateText(card, "STADIUM", 28, TextAnchor.UpperLeft, UiFactory.Cyan);
             sub.rectTransform.anchorMin = new Vector2(0f, 1f);
             sub.rectTransform.anchorMax = new Vector2(1f, 1f);
             sub.rectTransform.pivot = new Vector2(0f, 1f);
-            sub.rectTransform.anchoredPosition = new Vector2(40f, -118f);
-            sub.rectTransform.sizeDelta = new Vector2(-70f, 36f);
+            sub.rectTransform.anchoredPosition = new Vector2(52f, -140f);
+            sub.rectTransform.sizeDelta = new Vector2(-90f, 40f);
 
-            var start = UiFactory.CreateButton(card, "Start Game", new Vector2(420f, 70f), GameFlow.StartRace);
+            var start = UiFactory.CreateButton(card, "Start Game", new Vector2(520f, 76f), GameFlow.StartRace);
             var startRect = start.GetComponent<RectTransform>();
             startRect.anchorMin = new Vector2(0f, 1f);
             startRect.anchorMax = new Vector2(0f, 1f);
             startRect.pivot = new Vector2(0f, 1f);
-            startRect.anchoredPosition = new Vector2(40f, -210f);
+            startRect.anchoredPosition = new Vector2(48f, -220f);
 
-            var quit = UiFactory.CreateButton(card, "Quit", new Vector2(420f, 70f), GameFlow.Quit);
+            var quit = UiFactory.CreateButton(card, "Quit", new Vector2(520f, 76f), GameFlow.Quit);
             var quitRect = quit.GetComponent<RectTransform>();
             quitRect.anchorMin = new Vector2(0f, 1f);
             quitRect.anchorMax = new Vector2(0f, 1f);
             quitRect.pivot = new Vector2(0f, 1f);
-            quitRect.anchoredPosition = new Vector2(40f, -300f);
+            quitRect.anchoredPosition = new Vector2(48f, -316f);
 
             var help = UiFactory.CreateText(card,
-                "WASD drive    Space handbrake\nShift nitro    orange pads boost\nR or Backspace respawns to the checkpoint\nDelete or Enter restarts the race\n\n3 laps  ·  3 AI rivals  ·  best time is saved",
-                22, TextAnchor.UpperLeft, new Color(0.9f, 0.92f, 0.94f));
+                "WASD to drive\nSpace handbrake    Shift nitro\nOrange pads give a boost\nR or Backspace respawns\nDelete or Enter restarts\n\n3 laps    3 rivals    best time is saved",
+                26, TextAnchor.UpperLeft, new Color(0.82f, 0.88f, 0.92f));
             help.rectTransform.anchorMin = new Vector2(0f, 0f);
             help.rectTransform.anchorMax = new Vector2(1f, 1f);
-            help.rectTransform.offsetMin = new Vector2(40f, 36f);
-            help.rectTransform.offsetMax = new Vector2(-30f, -400f);
+            help.rectTransform.offsetMin = new Vector2(48f, 48f);
+            help.rectTransform.offsetMax = new Vector2(-40f, -430f);
 
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(start.gameObject);

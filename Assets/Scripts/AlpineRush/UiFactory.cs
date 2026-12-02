@@ -7,14 +7,21 @@ namespace AlpineRush
 {
     public static class UiFactory
     {
+        public static readonly Color PanelColor = new Color(0.04f, 0.06f, 0.09f, 0.82f);
+        public static readonly Color Card = new Color(0.07f, 0.09f, 0.13f, 0.94f);
+        public static readonly Color Ink = new Color(0.93f, 0.95f, 0.97f, 1f);
+        public static readonly Color Accent = new Color(1f, 0.78f, 0.18f, 1f);
+        public static readonly Color Cyan = new Color(0.35f, 0.9f, 1f, 1f);
+
         static Font font;
 
         public static Font Font
         {
             get
             {
+                if (font != null) return font;
+                font = Resources.Load<Font>("Fonts/Rajdhani-Bold");
                 if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
                 return font;
             }
         }
@@ -49,12 +56,12 @@ namespace AlpineRush
             text.font = Font;
             text.text = content;
             text.fontSize = size;
+            text.fontStyle = FontStyle.Bold;
             text.alignment = align;
             text.color = color;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
-            if (Font != null) text.font = Font;
             return text;
         }
 
@@ -77,20 +84,25 @@ namespace AlpineRush
             var go = new GameObject(label);
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<Image>();
-            image.color = new Color(0.08f, 0.12f, 0.16f, 1f);
+            image.color = new Color(0.1f, 0.14f, 0.18f, 1f);
             var button = go.AddComponent<Button>();
             var colors = button.colors;
-            colors.normalColor = new Color(0.07f, 0.1f, 0.14f, 1f);
-            colors.highlightedColor = new Color(0.15f, 0.75f, 0.9f, 1f);
-            colors.pressedColor = new Color(1f, 0.5f, 0.08f, 1f);
-            colors.selectedColor = new Color(0.95f, 0.55f, 0.12f, 1f);
-            colors.disabledColor = new Color(0.2f, 0.2f, 0.2f, 0.6f);
+            colors.normalColor = new Color(0.1f, 0.14f, 0.18f, 1f);
+            colors.highlightedColor = new Color(0.12f, 0.55f, 0.72f, 1f);
+            colors.pressedColor = new Color(0.95f, 0.48f, 0.08f, 1f);
+            colors.selectedColor = new Color(0.95f, 0.62f, 0.12f, 1f);
+            colors.disabledColor = new Color(0.2f, 0.2f, 0.22f, 0.5f);
+            colors.fadeDuration = 0.08f;
             button.colors = colors;
             button.targetGraphic = image;
+            var nav = button.navigation;
+            nav.mode = Navigation.Mode.Automatic;
+            button.navigation = nav;
             if (onClick != null) button.onClick.AddListener(onClick);
+            go.AddComponent<ButtonFeedback>();
             var rect = go.GetComponent<RectTransform>();
             rect.sizeDelta = size;
-            var text = CreateText(go.transform, label, 30, TextAnchor.MiddleCenter, Color.white);
+            var text = CreateText(go.transform, label, 32, TextAnchor.MiddleCenter, Color.white);
             var textRect = text.rectTransform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
@@ -105,6 +117,40 @@ namespace AlpineRush
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+        }
+    }
+
+    public class ButtonFeedback : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler
+    {
+        Vector3 baseScale;
+        bool over;
+
+        void Awake()
+        {
+            baseScale = transform.localScale;
+        }
+
+        void Update()
+        {
+            float target = over ? 1.04f : 1f;
+            transform.localScale = Vector3.Lerp(transform.localScale, baseScale * target, 12f * Time.unscaledDeltaTime);
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            over = true;
+            Sfx.Play(Sfx.Tone(740f, 0.04f, 0.18f), 0.35f);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            over = false;
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            Sfx.Play(Sfx.Tone(520f, 0.06f, 0.28f), 0.45f);
+            transform.localScale = baseScale * 0.96f;
         }
     }
 }

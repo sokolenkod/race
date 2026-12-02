@@ -52,7 +52,14 @@ Only these FBX files were kept from the pack so the repository stays small. Mate
 - Files: `Assets/ThirdParty/Kenney/RacingKit/Resources/Track/`
   - Road modules: straights, long straights, arrows, large corners, ramps, start gate, start grid
   - Stadium dressing: grandstands, billboards, light towers, barriers, flags, tents, trees, pylons, overhead gates
-- The circuit is a hand-authored sequence of those modules. The wallride corner and the loop are original meshes snapped to the same module size, because the kit has no inverted loop tile. Billboard text is original ("ALPINE RUSH", "SERRA GP", "STADIUM", "NITRO", "COL PEAK").
+- The circuit is a hand-authored sequence of those modules on a strict grid. The loop and wallride were removed so the road stays a continuous surface. Billboard text is original ("ALPINE RUSH", "SERRA GP", "STADIUM", "NITRO", "COL PEAK").
+
+## Rajdhani — SIL Open Font License 1.1
+
+- Designer: Indian Type Foundry
+- License: SIL OFL 1.1 (`Assets/ThirdParty/Fonts/Rajdhani/OFL.txt`)
+- Files: `Rajdhani-Bold.ttf`, `Rajdhani-Medium.ttf`
+- Used for the menu, HUD, pause, and results text.
 
 ## Original content (not third-party)
 

@@ -23,6 +23,8 @@ namespace AlpineRush
         IEnumerator Start()
         {
             Time.timeScale = 1f;
+            Time.fixedDeltaTime = 0.02f;
+            Time.maximumDeltaTime = 0.033f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             Physics.queriesHitBackfaces = true;
@@ -33,6 +35,7 @@ namespace AlpineRush
             cam.transform.position = new Vector3(0f, 8f, -18f);
             cam.transform.rotation = Quaternion.Euler(15f, 0f, 0f);
             var chase = cam.gameObject.AddComponent<ChaseCamera>();
+            cam.gameObject.AddComponent<SpeedLines>();
 
             var hud = gameObject.AddComponent<RaceHud>();
             hud.ShowLoading();
@@ -49,6 +52,8 @@ namespace AlpineRush
             hud.Build(manager);
             chase.Target = racers[0].transform;
             chase.Vehicle = racers[0].Vehicle;
+            var lines = cam.GetComponent<SpeedLines>();
+            if (lines != null) lines.Vehicle = racers[0].Vehicle;
             cam.transform.position = racers[0].transform.position - racers[0].transform.forward * 8f + Vector3.up * 3.5f;
             cam.transform.LookAt(racers[0].transform.position + Vector3.up);
             SetupMinimap(racers[0], hud.MinimapImage);
@@ -92,6 +97,7 @@ namespace AlpineRush
 
                 var visual = go.AddComponent<CarVisual>();
                 visual.Bind(vehicle, entries[i].Color);
+                go.AddComponent<CarFx>();
                 var audio = go.AddComponent<VehicleAudio>();
                 audio.Setup(vehicle, entries[i].Player);
                 if (!entries[i].Player)

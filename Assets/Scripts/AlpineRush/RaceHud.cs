@@ -31,7 +31,7 @@ namespace AlpineRush
             UiFactory.EnsureEventSystem();
             var canvas = UiFactory.CreateOverlay("RaceCanvas", 20);
             loadingRoot = UiFactory.Panel(canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-360f, -70f), new Vector2(360f, 70f), new Color(0.04f, 0.06f, 0.09f, 0.82f)).gameObject;
-            var text = UiFactory.CreateText(loadingRoot.transform, "Building the mountain pass...", 36, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.7f));
+            var text = UiFactory.CreateText(loadingRoot.transform, "BUILDING STADIUM", 36, TextAnchor.MiddleCenter, new Color(0.85f, 0.95f, 1f));
             UiFactory.Stretch(text.rectTransform);
         }
 
@@ -148,7 +148,7 @@ namespace AlpineRush
             title.rectTransform.pivot = new Vector2(0.5f, 1f);
             title.rectTransform.sizeDelta = new Vector2(0f, 70f);
             title.rectTransform.anchoredPosition = new Vector2(0f, -18f);
-            var sub = UiFactory.CreateText(card, "GAME OVER", 24, TextAnchor.UpperCenter, new Color(0.8f, 0.8f, 0.8f));
+            var sub = UiFactory.CreateText(card, "FINAL CLASSIFICATION", 22, TextAnchor.UpperCenter, new Color(0.65f, 0.78f, 0.88f));
             sub.rectTransform.anchorMin = new Vector2(0f, 1f);
             sub.rectTransform.anchorMax = new Vector2(1f, 1f);
             sub.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -272,7 +272,14 @@ namespace AlpineRush
 
             bool showBanner = !string.IsNullOrEmpty(race.Banner) && Time.time < race.BannerUntil;
             bannerText.gameObject.SetActive(showBanner);
-            if (showBanner) bannerText.text = race.Banner;
+            if (showBanner)
+            {
+                bannerText.text = race.Banner;
+                float life = Mathf.Clamp01(race.BannerUntil - Time.time);
+                float punch = 1f + 0.45f * life * life;
+                bannerText.rectTransform.localScale = Vector3.one * punch;
+            }
+            else bannerText.rectTransform.localScale = Vector3.one;
             wrongWayText.gameObject.SetActive(race.WrongWay && race.Phase == RacePhase.Racing && Mathf.FloorToInt(Time.time * 4f) % 2 == 0);
 
             var lines = "";
