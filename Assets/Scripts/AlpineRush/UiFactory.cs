@@ -77,13 +77,13 @@ namespace AlpineRush
             var go = new GameObject(label);
             go.transform.SetParent(parent, false);
             var image = go.AddComponent<Image>();
-            image.color = new Color(0.16f, 0.2f, 0.26f, 1f);
+            image.color = new Color(0.08f, 0.12f, 0.16f, 1f);
             var button = go.AddComponent<Button>();
             var colors = button.colors;
-            colors.normalColor = new Color(0.13f, 0.16f, 0.22f, 1f);
-            colors.highlightedColor = new Color(0.93f, 0.68f, 0.2f, 1f);
-            colors.pressedColor = new Color(1f, 0.82f, 0.35f, 1f);
-            colors.selectedColor = new Color(0.75f, 0.52f, 0.14f, 1f);
+            colors.normalColor = new Color(0.07f, 0.1f, 0.14f, 1f);
+            colors.highlightedColor = new Color(0.15f, 0.75f, 0.9f, 1f);
+            colors.pressedColor = new Color(1f, 0.5f, 0.08f, 1f);
+            colors.selectedColor = new Color(0.95f, 0.55f, 0.12f, 1f);
             colors.disabledColor = new Color(0.2f, 0.2f, 0.2f, 0.6f);
             button.colors = colors;
             button.targetGraphic = image;

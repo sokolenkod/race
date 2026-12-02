@@ -88,11 +88,34 @@ namespace AlpineRush
     {
         public static float BestLap;
         static readonly float[] bestSplits = new float[RaceManager.CheckpointCount];
+        static bool loaded;
+
+        public static void Load()
+        {
+            if (loaded) return;
+            loaded = true;
+            BestLap = PlayerPrefs.GetFloat("AlpineRush.BestLap", 0f);
+            for (int i = 0; i < bestSplits.Length; i++)
+                bestSplits[i] = PlayerPrefs.GetFloat("AlpineRush.Split" + i, 0f);
+        }
+
+        static void Save()
+        {
+            PlayerPrefs.SetFloat("AlpineRush.BestLap", BestLap);
+            for (int i = 0; i < bestSplits.Length; i++)
+                PlayerPrefs.SetFloat("AlpineRush.Split" + i, bestSplits[i]);
+            PlayerPrefs.Save();
+        }
 
         public static void NoteLap(float lap)
         {
             if (lap <= 0.2f) return;
-            if (BestLap <= 0f || lap < BestLap) BestLap = lap;
+            Load();
+            if (BestLap <= 0f || lap < BestLap)
+            {
+                BestLap = lap;
+                Save();
+            }
         }
 
         public static bool NoteSplit(int index, float time, out float delta)
@@ -102,7 +125,11 @@ namespace AlpineRush
             float best = bestSplits[index];
             bool has = best > 0.05f;
             delta = has ? time - best : 0f;
-            if (!has || time < best) bestSplits[index] = time;
+            if (!has || time < best)
+            {
+                bestSplits[index] = time;
+                Save();
+            }
             return has;
         }
     }

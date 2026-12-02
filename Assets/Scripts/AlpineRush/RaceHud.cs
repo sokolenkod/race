@@ -47,7 +47,7 @@ namespace AlpineRush
             }
 
             var posPanel = UiFactory.Panel(canvas.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(28f, -210f), new Vector2(360f, -24f), new Color(0.04f, 0.06f, 0.09f, 0.62f));
-            positionText = UiFactory.CreateText(posPanel, "1st", 72, TextAnchor.UpperLeft, new Color(1f, 0.84f, 0.3f));
+            positionText = UiFactory.CreateText(posPanel, "1st", 72, TextAnchor.UpperLeft, new Color(0.4f, 0.95f, 1f));
             positionText.rectTransform.anchorMin = new Vector2(0f, 0.4f);
             positionText.rectTransform.anchorMax = Vector2.one;
             positionText.rectTransform.offsetMin = new Vector2(18f, 0f);
@@ -106,7 +106,7 @@ namespace AlpineRush
             var fill = UiFactory.Panel(nitroBg, Vector2.zero, Vector2.one, new Vector2(3f, 3f), new Vector2(-3f, -3f), new Color(0.25f, 0.8f, 1f, 1f));
             nitroFill = fill;
 
-            hintText = UiFactory.CreateText(canvas.transform, "WASD drive    Space drift    Shift nitro    R respawn    orange arrows boost", 20, TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.8f));
+            hintText = UiFactory.CreateText(canvas.transform, "WASD drive    Space drift    Shift boost    R / Backspace respawn    Delete restart", 20, TextAnchor.LowerCenter, new Color(0.85f, 0.95f, 1f, 0.85f));
             hintText.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             hintText.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             hintText.rectTransform.pivot = new Vector2(0.5f, 0f);

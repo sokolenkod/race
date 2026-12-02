@@ -42,6 +42,7 @@ namespace AlpineRush
         void Awake()
         {
             Instance = this;
+            Records.Load();
             LapChime = Sfx.Tone(660f, 0.22f, 0.45f);
             CheckpointBlip = Sfx.Tone(880f, 0.07f, 0.35f);
         }
@@ -106,6 +107,8 @@ namespace AlpineRush
             DrivingInput.Poll();
             if (DrivingInput.PausePressed && Phase != RacePhase.Finished)
                 SetPaused(!Paused);
+            if (DrivingInput.RestartPressed && !Paused)
+                GameFlow.RestartRace();
             if (DrivingInput.RespawnPressed && Phase == RacePhase.Racing && !Paused
                 && Player != null && Player.Vehicle != null && !Player.Finished)
                 Player.Vehicle.Respawn();
@@ -123,7 +126,7 @@ namespace AlpineRush
             {
                 var racer = Racers[i];
                 if (racer == null) continue;
-                float projected = Track.Project(racer.transform.position, racer.TrackDistance);
+                float projected = Track.StableProject(racer.transform.position, racer.TrackDistance);
                 var sample = Track.SampleAtDistance(projected);
                 if ((sample.Position - racer.transform.position).sqrMagnitude < 25f * 25f)
                     racer.TrackDistance = projected;

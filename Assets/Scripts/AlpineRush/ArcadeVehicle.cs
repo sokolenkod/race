@@ -31,6 +31,8 @@ namespace AlpineRush
         public bool Scripted;
         public float ScriptedThrottle = 1f;
         public int RecoveryCount { get; private set; }
+        public string LastRecovery = "";
+        public float RailDistance;
         public float BoostKick { get; private set; }
 
         Rigidbody body;
@@ -224,9 +226,30 @@ namespace AlpineRush
             }
             impactLock = Mathf.Max(0f, impactLock - dt);
 
+            bool wasGrounded = Grounded;
+            float slopeCarry = 0f;
+            if (race != null && race.Track != null && racer != null)
+                slopeCarry = Vector3.Dot(race.Track.SampleAtDistance(racer.TrackDistance).Tangent, Vector3.up);
             grounded = Probe(pos, out ground);
+            bool magnet = false;
+            if (!grounded && race != null && race.Track != null && racer != null)
+            {
+                var magnetSample = race.Track.SampleAtDistance(racer.TrackDistance);
+                Vector3 magnetNormal = magnetSample.Normal.sqrMagnitude > 0.2f ? magnetSample.Normal.normalized : Vector3.up;
+                Vector3 rel = pos - magnetSample.Position;
+                float side = Mathf.Abs(Vector3.Dot(rel, magnetSample.Right));
+                float ahead = Mathf.Abs(Vector3.Dot(rel, magnetSample.Tangent));
+                float above = Vector3.Dot(rel, magnetNormal);
+                if (side < race.Track.HalfWidth + 2f && ahead < 12f && above < 10f && above > -8f)
+                {
+                    grounded = true;
+                    magnet = true;
+                    ground.point = magnetSample.Position;
+                    ground.normal = magnetNormal;
+                }
+            }
             Grounded = grounded;
-            OnRoad = grounded && ground.collider != null && ground.collider.gameObject.layer == AlpineLayers.Road;
+            OnRoad = magnet || (grounded && ground.collider != null && ground.collider.gameObject.layer == AlpineLayers.Road);
             float launch = 0f;
             if (race != null && race.Track != null && racer != null)
                 launch = race.Track.SampleAtDistance(racer.TrackDistance).Launch;
@@ -243,9 +266,17 @@ namespace AlpineRush
             if (grounded && jumpLock <= 0f)
             {
                 float gap = Vector3.Dot(pos - ground.point, ground.normal);
-                if (gap < RideHeight + 1.15f && gap > -0.4f)
+                bool road = OnRoad || (ground.collider != null && ground.collider.gameObject.layer == AlpineLayers.Road);
+                float glue = RideHeight + (road ? 8f : 1.15f);
+                float sink = road ? -8f : -0.5f;
+                if (gap < glue && gap > sink)
                 {
                     pos += ground.normal * (RideHeight - gap);
+                    if (ground.normal.y < 0.72f)
+                    {
+                        Vector3 off = Vector3.ProjectOnPlane(pos - ground.point, ground.normal);
+                        pos -= off * Mathf.Clamp01(12f * dt);
+                    }
                     airborneTime = 0f;
                     verticalSpeed = 0f;
                     Vector3 fwd = Vector3.ProjectOnPlane(flatForward, ground.normal).normalized;
@@ -261,11 +292,28 @@ namespace AlpineRush
             }
             else rotation = Quaternion.Euler(0f, yaw, 0f);
 
+            if (!grounded && wasGrounded)
+                verticalSpeed = Mathf.Max(verticalSpeed, ForwardSpeed * slopeCarry);
+
             if (!grounded)
             {
                 airborneTime += dt;
                 verticalSpeed += Physics.gravity.y * dt;
                 pos += Vector3.up * verticalSpeed * dt;
+            }
+
+            if (OnRoad && race != null && race.Track != null && racer != null && ForwardSpeed > 0.5f
+                && race.Track.SampleAtDistance(racer.TrackDistance).Normal.y < 0.55f)
+            {
+                float next = racer.TrackDistance + ForwardSpeed * dt;
+                var rail = race.Track.SampleAtDistance(next);
+                Vector3 railNormal = rail.Normal.sqrMagnitude > 0.2f ? rail.Normal.normalized : ground.normal;
+                Vector3 railForward = rail.Tangent.sqrMagnitude > 0.2f ? rail.Tangent.normalized : flatForward;
+                pos = rail.Position + railNormal * RideHeight;
+                yaw = Mathf.Atan2(railForward.x, railForward.z) * Mathf.Rad2Deg;
+                rotation = Quaternion.LookRotation(railForward, railNormal);
+                racer.TrackDistance = next;
+                RailDistance = next;
             }
 
             CommitPose(pos, rotation);
@@ -275,8 +323,11 @@ namespace AlpineRush
             if (canRecover)
             {
                 var sample = race.Track.SampleAtDistance(racer.TrackDistance);
-                float above = Vector3.Dot(pos - sample.Position, sample.Normal.sqrMagnitude > 0.01f ? sample.Normal : Vector3.up);
-                bool falling = above < -3.5f || pos.y < -4f || (!Grounded && airborneTime > 1.6f && above < -1.2f);
+                Vector3 up = sample.Normal.sqrMagnitude > 0.01f ? sample.Normal : Vector3.up;
+                float above = Vector3.Dot(pos - sample.Position, up);
+                float side = Mathf.Abs(Vector3.Dot(pos - sample.Position, sample.Right));
+                bool offRoad = side > race.Track.HalfWidth + 6f;
+                bool falling = pos.y < -12f || (offRoad && above < -4f) || (!Grounded && airborneTime > 2.4f && offRoad);
                 bool stuck = racing && Mathf.Abs(Throttle) > 0.5f && Mathf.Abs(ForwardSpeed) < 1.4f;
                 stuckTime = stuck ? stuckTime + dt : 0f;
 
@@ -297,7 +348,13 @@ namespace AlpineRush
                     }
                 }
 
-                if (falling || (racing && (stuckTime > 2.3f || progressStillTime > 4.5f))) Respawn();
+                bool stuckRespawn = racing && stuckTime > 2.3f;
+                bool progressRespawn = racing && progressStillTime > 4.5f;
+                if (falling || stuckRespawn || progressRespawn)
+                {
+                    LastRecovery = falling ? "fall" : stuckRespawn ? "stuck" : "progress";
+                    Respawn();
+                }
             }
         }
 

@@ -103,8 +103,8 @@ namespace AlpineRush
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.72f, 0.82f, 0.92f);
-            RenderSettings.fogStartDistance = race ? 160f : 28f;
-            RenderSettings.fogEndDistance = race ? 780f : 180f;
+            RenderSettings.fogStartDistance = race ? 280f : 28f;
+            RenderSettings.fogEndDistance = race ? 1400f : 180f;
             RenderSettings.reflectionIntensity = 0.6f;
 
             QualitySettings.shadowDistance = race ? 240f : 80f;

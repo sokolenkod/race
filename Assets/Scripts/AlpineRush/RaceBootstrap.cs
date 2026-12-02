@@ -44,7 +44,7 @@ namespace AlpineRush
             Physics.SyncTransforms();
 
             StyleKit.ApplyAtmosphere(true);
-            var racers = SpawnField(world.Track);
+            var racers = SpawnField(world.Track, world.SpawnDistance);
             var manager = gameObject.AddComponent<RaceManager>();
             hud.Build(manager);
             chase.Target = racers[0].transform;
@@ -57,7 +57,7 @@ namespace AlpineRush
             manager.Begin(racers, world.Track, world.Lights, hud);
         }
 
-        static List<Racer> SpawnField(TrackData track)
+        static List<Racer> SpawnField(TrackData track, float spawnDistance)
         {
             var entries = new[]
             {
@@ -70,7 +70,7 @@ namespace AlpineRush
             var racers = new List<Racer>();
             for (int i = 0; i < entries.Length; i++)
             {
-                float distance = 16f + i * 9f;
+                float distance = spawnDistance + 6f + i * 9f;
                 float side = entries[i].Line;
                 var go = new GameObject(entries[i].Name);
                 var racer = go.AddComponent<Racer>();
@@ -82,8 +82,8 @@ namespace AlpineRush
                 racer.TrackDistance = distance;
                 racer.NextCheckpoint = 1;
                 vehicle.IsPlayer = entries[i].Player;
-                vehicle.MaxSpeed = entries[i].Player ? 66f : 60f;
-                vehicle.NitroSpeed = entries[i].Player ? 84f : 74f;
+                vehicle.MaxSpeed = entries[i].Player ? 76f : 68f;
+                vehicle.NitroSpeed = entries[i].Player ? 94f : 82f;
                 vehicle.Acceleration = entries[i].Player ? 32f : 26f;
 
                 var model = PropLibrary.SpawnCarVisual(entries[i].Model, 4.35f);

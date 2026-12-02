@@ -41,7 +41,18 @@ Only these FBX files were kept from the pack so the repository stays small. Mate
   - `skid.ogg` — drift / off-road skid (Landeplage, CC0)
   - `impact.ogg` — wall and rock impact
 
-The stadium look (wide asphalt, red and white kerbs, painted lines, glowing checkpoint arches, boost arrows, jumps and the corkscrew) is drawn with procedural meshes in `TrackBuilder`. No extra downloaded models were added for that pass.
+## Kenney Racing Kit 1.2 — CC0
+
+- Author: Kenney (www.kenney.nl)
+- License: Creative Commons Zero 1.0 (public domain)
+- https://creativecommons.org/publicdomain/zero/1.0/
+- Page: https://kenney.nl/assets/racing-kit
+- Mirror used for the download: https://opengameart.org/content/racing-kit (Racing Kit 1.2)
+- Local license: `Assets/ThirdParty/Kenney/RacingKit/License.txt`
+- Files: `Assets/ThirdParty/Kenney/RacingKit/Resources/Track/`
+  - Road modules: straights, long straights, arrows, large corners, ramps, start gate, start grid
+  - Stadium dressing: grandstands, billboards, light towers, barriers, flags, tents, trees, pylons, overhead gates
+- The circuit is a hand-authored sequence of those modules. The wallride corner and the loop are original meshes snapped to the same module size, because the kit has no inverted loop tile. Billboard text is original ("ALPINE RUSH", "SERRA GP", "STADIUM", "NITRO", "COL PEAK").
 
 ## Original content (not third-party)
 

@@ -16,6 +16,7 @@ namespace AlpineRush
         public static bool Drift { get; private set; }
         public static bool Nitro { get; private set; }
         public static bool RespawnPressed { get; private set; }
+        public static bool RestartPressed { get; private set; }
         public static bool PausePressed { get; private set; }
 
         public static void Poll()
@@ -25,6 +26,7 @@ namespace AlpineRush
             bool drift = false;
             bool nitro = false;
             bool respawn = false;
+            bool restart = false;
             bool pause = false;
 
 #if !ENABLE_INPUT_SYSTEM && ENABLE_LEGACY_INPUT_MANAGER
@@ -32,7 +34,8 @@ namespace AlpineRush
             throttle = Input.GetAxis("Vertical");
             drift = Input.GetKey(KeyCode.Space);
             nitro = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            respawn = Input.GetKeyDown(KeyCode.R);
+            respawn = Input.GetKeyDown(KeyCode.R) || Input.GetKeyDown(KeyCode.Backspace);
+            restart = Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
             pause = Input.GetKeyDown(KeyCode.Escape);
 #else
             var keyboard = Keyboard.current;
@@ -44,7 +47,8 @@ namespace AlpineRush
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) throttle -= 1f;
                 drift |= keyboard.spaceKey.isPressed;
                 nitro |= keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
-                respawn |= keyboard.rKey.wasPressedThisFrame;
+                respawn |= keyboard.rKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame;
+                restart |= keyboard.deleteKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame;
                 pause |= keyboard.escapeKey.wasPressedThisFrame;
             }
 
@@ -72,6 +76,7 @@ namespace AlpineRush
             Drift = drift;
             Nitro = nitro;
             RespawnPressed = respawn;
+            RestartPressed = restart;
             PausePressed = pause;
         }
     }

@@ -23,6 +23,13 @@ namespace AlpineRush
 
         void FixedUpdate()
         {
+            Tick(Time.fixedDeltaTime);
+        }
+
+        public void Tick(float dt)
+        {
+            if (vehicle == null) vehicle = GetComponent<ArcadeVehicle>();
+            if (racer == null) racer = GetComponent<Racer>();
             var race = RaceManager.Instance;
             if (vehicle == null || racer == null || race == null || race.Track == null) return;
             if (race.Phase != RacePhase.Racing || racer.Finished)
